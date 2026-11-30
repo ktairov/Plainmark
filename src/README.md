@@ -84,6 +84,7 @@ python3 scripts/appearance_ui.py
 python3 scripts/titlebar_ui.py
 python3 scripts/search_ui.py
 python3 scripts/split_scroll_ui.py
+python3 scripts/markdown_ui.py
 ```
 
 Generate preview snapshots:

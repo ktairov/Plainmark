@@ -93,6 +93,7 @@ func (a *App) preview(c *ui.Context, d *Document) {
 			a.navigateNote(path, anchor, c.Modifiers()&(ui.Cmd|ui.Ctrl) != 0)
 		}
 		active, selected, mapped := -1, -1, false
+		var tableWidth float32
 		d.splitScroll.blocks = d.splitScroll.blocks[:0]
 		needsScroll := d.FindOpen && d.searchRevision != d.scrolledRevision
 		d.MD.Block = func(c *ui.Context, doc *parser.Document, index int) bool {
@@ -124,7 +125,7 @@ func (a *App) preview(c *ui.Context, d *Document) {
 					target.ScrollIntoView()
 				}
 			}
-			return false
+			return renderFittedTable(c, doc, index, tableWidth, &d.MD)
 		}
 		d.MD.Code = map[string]func(*ui.Context, *markdown.CodeBlockView){"encrypted": func(c *ui.Context, b *markdown.CodeBlockView) { a.encryptedBlock(c, d, strings.TrimSpace(b.Code())) }}
 		d.MD.CodeBlock = func(c *ui.Context, b *markdown.CodeBlockView) {
@@ -145,7 +146,17 @@ func (a *App) preview(c *ui.Context, d *Document) {
 		}
 		width, _ := c.Size()
 		ui.Scroll(c).TrackScroll(&d.Scroll).Grow(1).FillWidth().Padding(24, min(float32(80), width*.07), 80).Children(func() {
-			ui.Column(c).FillWidth().MaxWidth(float32(a.preferences.PreviewWidth)).AlignSelf(ui.Center).Children(func() {
+			viewport := ui.Column(c).FillWidth().MinWidth(0).MaxWidth(float32(a.preferences.PreviewWidth)).AlignSelf(ui.Center)
+			tableWidth = viewport.LayoutBounds().W
+			services := c.Services()
+			viewport.Draw(func(_ *ui.Painter, bounds ui.Rect) {
+				// Layout bounds belong to the preceding frame. Refit after
+				// window, sidebar, or split-divider changes, including first layout.
+				if bounds.W > 0 && (bounds.W < tableWidth-.5 || bounds.W > tableWidth+.5) {
+					services.Invalidate()
+				}
+			})
+			viewport.Children(func() {
 				content := markdown.View(c, d.previewSource, &d.MD).FillWidth()
 				d.splitScroll.contentY = float64(content.Bounds().Y)
 			})

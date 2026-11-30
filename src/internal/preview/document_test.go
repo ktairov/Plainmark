@@ -16,6 +16,22 @@ func TestMetadataAndTableConventionsPreserveSourceLines(t *testing.T) {
 		t.Fatal("line mapping changed")
 	}
 }
+
+func TestBreakTagsAreLiteralOutsideTables(t *testing.T) {
+	source := "4. Таблица с переносами (используя <br>)\n" +
+		"5. Another spelling (<BR />).\n\n" +
+		"First line.  \nSecond line. Code: `<br>`. Escaped: &lt;br&gt;.\n\n" +
+		"| Question |\n| --- |\n| First?<br>Second?<BR />Third? |\n\n" +
+		"```html\nExample <br>\n```\n"
+	want := strings.Replace(source, "(используя <br>)", "(используя &lt;br&gt;)", 1)
+	want = strings.Replace(want, "(<BR />)", "(&lt;BR /&gt;)", 1)
+	if got := Clean(source); got != want {
+		t.Fatalf("unexpected break-tag preparation:\n%s", got)
+	}
+	if len(Prepare(Clean(source), "<br>", 0, nil).Matches) != 4 {
+		t.Fatal("literal break tags are missing from visible-text search")
+	}
+}
 func TestSearchVisibleTextAcrossFormattingAndLockedBlocks(t *testing.T) {
 	src := Clean("# Heading\n\nSome **bold** text, [label](https://hidden.example).\n\n```encrypted\nenc:v1:secret\n```\n")
 	got := Prepare(src, "bold text", 0, nil)

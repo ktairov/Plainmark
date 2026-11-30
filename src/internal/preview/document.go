@@ -71,6 +71,11 @@ func Clean(src string) string {
 		}
 		hasList := false
 		for _, n := range d.Inlines(i) {
+			// Match Chatmark 477ffdf: prose mentions <br> literally;
+			// table cells retain it as a rendered line break.
+			if b.Kind != parser.TableCell && n.Kind == parser.HTML && n.Text != "" && breakPattern.FindString(n.Text) == n.Text {
+				changes = append(changes, edit{n.Start, n.End, "&lt;" + n.Text[1:len(n.Text)-1] + "&gt;"})
+			}
 			if n.Kind == parser.HTML && comment.MatchString(n.Text) {
 				changes = append(changes, edit{n.Start, n.End, blank(src[n.Start:n.End])})
 			}

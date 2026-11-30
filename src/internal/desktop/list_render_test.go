@@ -9,6 +9,31 @@ import (
 	"plainmark/internal/session"
 )
 
+func TestOrderedListMarkersRefitAfterEditing(t *testing.T) {
+	a, _ := workspaceApp(t)
+	source := "8. Archives\n9. Compression\n"
+	a.setDocument("lists.md", []byte(source))
+	d := a.current()
+	d.Tab.Mode = session.Preview
+	a.preferences.ContentFontSize = 22
+	tt := ui.NewTester(a.view, 1220, 1000)
+	tt.Frame()
+	source += "10. Permissions\n11. Monitoring\n\n---\n\n" +
+		"98) Parent\n\n    99. Nested first\n    100. Nested second\n99) Another parent\n100) Last parent"
+	d.Code.Buffer.Set(source)
+	tt.Frame()
+	for _, item := range []struct{ marker, label string }{
+		{"9.", "Compression"}, {"10.", "Permissions"}, {"11.", "Monitoring"},
+		{"99.", "Nested first"}, {"100.", "Nested second"}, {"100)", "Last parent"},
+	} {
+		marker, markerOK := tt.Find(item.marker)
+		label, labelOK := tt.Find(item.label)
+		if !markerOK || !labelOK || marker.H == 0 || marker.H != label.H || marker.Y != label.Y || marker.X+marker.W >= label.X {
+			t.Errorf("%s must stay beside %q: %+v, %+v", item.marker, item.label, marker, label)
+		}
+	}
+}
+
 func TestOrderedListMarkersStayOnOneLine(t *testing.T) {
 	for _, font := range []string{"system", "humanist", "serif", "mono"} {
 		for _, size := range []int{13, 16, 22, 26} {
