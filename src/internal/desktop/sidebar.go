@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"maps"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -18,9 +19,74 @@ type sidebarRow struct {
 	pinned, section bool
 }
 
+type sidebarCache struct {
+	ready    bool
+	store    *workspace.Workspace
+	revision uint64
+	query    string
+	notes    []workspace.Entry
+	folders  []workspace.Folder
+	pinned   map[string]bool
+	expanded map[string]bool
+	rows     []sidebarRow
+}
+
+func sameSlice[T any](a, b []T) bool {
+	return len(a) == len(b) && (len(a) == 0 || &a[0] == &b[0])
+}
+
+func sameExpanded(current map[string]*bool, saved map[string]bool) bool {
+	if len(current) != len(saved) {
+		return false
+	}
+	for path, value := range current {
+		old, ok := saved[path]
+		if !ok || old != (value != nil && *value) {
+			return false
+		}
+	}
+	return true
+}
+
+func copyExpanded(dst map[string]bool, src map[string]*bool) map[string]bool {
+	if dst == nil {
+		dst = make(map[string]bool, len(src))
+	} else {
+		clear(dst)
+	}
+	for path, value := range src {
+		dst[path] = value != nil && *value
+	}
+	return dst
+}
+
+func (a *App) sidebarRows() []sidebarRow {
+	cache := &a.sidebarCache
+	if a.store == nil {
+		*cache = sidebarCache{}
+		return nil
+	}
+	pins := a.pinned()
+	if cache.ready && cache.store == a.store && cache.revision == a.sidebarRevision && cache.query == a.query &&
+		sameSlice(cache.notes, a.snapshot.Notes) && sameSlice(cache.folders, a.snapshot.Folders) &&
+		maps.Equal(cache.pinned, pins) && sameExpanded(a.expanded, cache.expanded) {
+		return cache.rows
+	}
+	if cache.store != a.store {
+		*cache = sidebarCache{}
+	}
+	cache.rows = a.buildSidebarRows()
+	cache.ready, cache.store, cache.revision, cache.query = true, a.store, a.sidebarRevision, a.query
+	cache.notes, cache.folders = a.snapshot.Notes, a.snapshot.Folders
+	cache.pinned = maps.Clone(pins)
+	// Building rows initializes missing closed folders; capture that final state.
+	cache.expanded = copyExpanded(cache.expanded, a.expanded)
+	return cache.rows
+}
+
 // Like Chatmark 193381b, flatten metadata but build widgets only for the
 // viewport. References avoid copying entries and their heading slices.
-func (a *App) sidebarRows() []sidebarRow {
+func (a *App) buildSidebarRows() []sidebarRow {
 	if a.store == nil {
 		return nil
 	}

@@ -107,6 +107,8 @@ type App struct {
 	popup               *popupState
 	popupReturnID       string
 	sidebarFocus        string
+	sidebarRevision     uint64
+	sidebarCache        sidebarCache
 	pendingFiles        []string
 }
 
@@ -582,6 +584,7 @@ func (a *App) saveDocument(d *Document, force bool, done func(error)) {
 					entry.Headings = saved.Headings
 					entry.ModifiedMS = saved.Revision.ModifiedMS
 					entry.Size = saved.Size
+					a.sidebarRevision++
 				}
 			}
 			if d.Code.Buffer.String() == session.Normalize(submitted) {

@@ -68,6 +68,56 @@ func TestSidebarBuildsOnlyVisibleNotes(t *testing.T) {
 	}
 }
 
+func TestSidebarModelCacheTracksDependencies(t *testing.T) {
+	a, _ := workspaceApp(t)
+	previous := a.sidebarRows()
+	if allocations := testing.AllocsPerRun(100, func() { a.sidebarRows() }); allocations != 0 {
+		t.Fatalf("unchanged model allocates: %.0f", allocations)
+	}
+	a.session.Active = "b.md"
+	if next := a.sidebarRows(); &next[0] != &previous[0] {
+		t.Fatal("selecting a note rebuilt the tree model")
+	}
+	checkRebuilt := func(change func()) []sidebarRow {
+		t.Helper()
+		change()
+		next := a.sidebarRows()
+		if &next[0] == &previous[0] {
+			t.Fatal("changed dependency did not rebuild model")
+		}
+		previous = next
+		return next
+	}
+	checkRebuilt(func() { a.query = "Child" })
+	checkRebuilt(func() { a.query = "" })
+	rows := checkRebuilt(func() { a.pinned()["a.md"] = true })
+	if rows[1].key != "pinned:a.md" {
+		t.Fatal("pin was not moved into pinned section")
+	}
+	checkRebuilt(func() { *a.expanded["folder"] = true })
+	checkRebuilt(func() { a.snapshot.Notes = append([]workspace.Entry(nil), a.snapshot.Notes...) })
+	checkRebuilt(func() { a.snapshot.Folders = append([]workspace.Folder(nil), a.snapshot.Folders...) })
+	checkRebuilt(func() { a.sidebarRevision++ })
+	if allocations := testing.AllocsPerRun(100, func() { a.sidebarRows() }); allocations != 0 {
+		t.Fatalf("settled rebuilt model allocates: %.0f", allocations)
+	}
+}
+
+func TestSavingHeadingInvalidatesFilteredSidebar(t *testing.T) {
+	a, _ := workspaceApp(t)
+	a.query = "Changed title"
+	if len(a.sidebarRows()) != 1 { // Workspace root, no matching note.
+		t.Fatal("unexpected initial filter match")
+	}
+	a.current().Code.Buffer.Set("# Changed title\nBody")
+	a.flush()
+	a.save()
+	rows := a.sidebarRows()
+	if len(rows) != 2 || rows[1].note.Title != "Changed title" {
+		t.Fatal("saving a new heading left filter cache stale")
+	}
+}
+
 func TestSidebarKeyboardMovesAcrossViewport(t *testing.T) {
 	a, _ := workspaceApp(t)
 	sidebarManyNotes(a, 200)
