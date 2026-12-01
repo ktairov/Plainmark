@@ -47,7 +47,9 @@ func headingLine(line string) (Heading, bool) {
 		return Heading{}, false
 	}
 	text := strings.TrimSpace(strings.TrimRight(strings.TrimSpace(s[n:]), "#"))
-	return Heading{n, text}, text != ""
+	// Scan retains headings after dropping Note.Markdown. A substring here
+	// would otherwise keep the entire note body alive in the workspace index.
+	return Heading{n, strings.Clone(text)}, text != ""
 }
 
 // Retain the current app's ATX heading metadata contract, including its fallback

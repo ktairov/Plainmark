@@ -32,7 +32,6 @@ type Document struct {
 	previewSource      string
 	previewReady       bool
 	cleanSource        string
-	previewDoc         *parser.Document
 	previewLines       []int
 	codeDiagrams       map[int]bool
 	listMarkerDigits   int
@@ -107,6 +106,7 @@ type App struct {
 	windowStateLoaded   bool
 	popup               *popupState
 	popupReturnID       string
+	sidebarFocus        string
 	pendingFiles        []string
 }
 

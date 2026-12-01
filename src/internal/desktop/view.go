@@ -3,7 +3,6 @@ package desktop
 import (
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -130,49 +129,6 @@ func (a *App) matches(n workspace.Entry) bool {
 	}
 	return strings.Contains(strings.ToLower(text), q)
 }
-func (a *App) sidebar(c *ui.Context) {
-	t := c.Theme()
-	ui.Column(c).Fill().FontSize(float32(a.preferences.TreeFontSize)).Children(func() {
-		c.Key("note-search")
-		search := ui.SearchField(c, &a.query).Label(a.t("Search notes")).Placeholder(a.t("Search notes")).Height(30).Radius(8).Background(t.Surface).Border(1, t.Border).Margin(10, 12, 8, 12)
-		if a.focusSearch {
-			search.Focus()
-			a.focusSearch = false
-		}
-		list := ui.Scroll(c).Grow(1).FillWidth().Padding(0, 10, 16, 10).Children(func() {
-			if a.store == nil {
-				return
-			}
-
-			var pinned []workspace.Entry
-			for _, n := range a.snapshot.Notes {
-				if a.pinned()[n.Path] && a.matches(n) {
-					pinned = append(pinned, n)
-				}
-			}
-			sort.Slice(pinned, func(i, j int) bool { return pinned[i].Title < pinned[j].Title })
-			if len(pinned) > 0 {
-				ui.Text(c, a.t("Pinned")).FontSize(12).Bold().Margin(8)
-				for _, n := range pinned {
-					a.noteRow(c, n, true)
-				}
-			}
-			root := ui.ButtonBase(c).Key("workspace-root").Label(filepath.Base(a.store.Root())).FillWidth().Height(30).Padding(0, 12).Gap(8).Justify(ui.Start).Children(func() {
-				ui.Icon(c, icons.Get("folder-open")).Size(16, 16).TextColor(t.TextMuted)
-				ui.Text(c, filepath.Base(a.store.Root())).Bold().SingleLine().Ellipsis("…")
-			})
-			rootContext := a.pathPopup(c, root, "", true)
-			if root.Clicked() && !rootContext {
-				a.activeFolder = ""
-			}
-			a.dropFolder(root, "", t.Accent)
-			ui.Tree(c, func() { a.folderChildren(c, "") }).FillWidth()
-		})
-		if a.store != nil {
-			a.pathPopup(c, list, "", true)
-		}
-	})
-}
 func parent(path string) string {
 	p := filepath.ToSlash(filepath.Dir(path))
 	if p == "." {
@@ -180,59 +136,7 @@ func parent(path string) string {
 	}
 	return p
 }
-func (a *App) folderChildren(c *ui.Context, folder string) {
-	for _, f := range a.snapshot.Folders {
-		if parent(f.Path) != folder {
-			continue
-		}
-		visible := strings.TrimSpace(a.query) == ""
-		if !visible {
-			for _, n := range a.snapshot.Notes {
-				if strings.HasPrefix(n.Path, f.Path+"/") && a.matches(n) {
-					visible = true
-					break
-				}
-			}
-		}
-		if !visible {
-			continue
-		}
-		open := a.expanded[f.Path]
-		if open == nil {
-			value := false
-			open = &value
-			a.expanded[f.Path] = open
-		}
-		forced := true
-		if strings.TrimSpace(a.query) != "" {
-			open = &forced
-		}
-		c.Key("folder:" + f.Path)
-		row := ui.TreeItem(c, "", open, func() { a.folderChildren(c, f.Path) }).Label(f.Name).Children(func() {
-			icon := "folder"
-			if *open {
-				icon = "folder-open"
-			}
-			ui.Icon(c, icons.Get(icon)).Size(14, 14).TextColor(c.Theme().TextMuted)
-			ui.Text(c, f.Name).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
-		}).Gap(7).Height(30).Radius(7).TextColor(c.Theme().TextMuted).Drag(fileDrag{f.Path})
-		if a.activeFolder == f.Path {
-			row.Background(c.Theme().SurfaceHover)
-		}
-		context := a.pathPopup(c, row, f.Path, true)
-		if row.Clicked() && !context {
-			a.activeFolder = f.Path
-			*open = !*open
-		}
-		a.dropFolder(row, f.Path, c.Theme().Accent)
-	}
-	for _, n := range a.snapshot.Notes {
-		if n.Folder == folder && a.matches(n) && !a.pinned()[n.Path] {
-			a.noteRow(c, n, false)
-		}
-	}
-}
-func (a *App) noteRow(c *ui.Context, n workspace.Entry, pinned bool) {
+func (a *App) noteRow(c *ui.Context, n workspace.Entry, pinned bool) ui.Element {
 	active := a.session.Active == n.Path
 	color := c.Theme().TextMuted
 	if active {
@@ -247,7 +151,7 @@ func (a *App) noteRow(c *ui.Context, n workspace.Entry, pinned bool) {
 	if pinned {
 		row = ui.ButtonBase(c).FillWidth().Padding(0, 12).Justify(ui.Start).Selected(active)
 	} else {
-		row = ui.TreeItem(c, "", nil, nil).Selected(active)
+		row = ui.ButtonBase(c).FillWidth().Padding(0, 8, 0, 27).Justify(ui.Start).Role(ui.RoleTreeItem).Selected(active)
 	}
 	row.Label(n.Title).Gap(7).Height(30).Radius(7).TextColor(color).Children(func() {
 		name := "file-text"
@@ -268,6 +172,7 @@ func (a *App) noteRow(c *ui.Context, n workspace.Entry, pinned bool) {
 		a.activeFolder = n.Folder
 		a.navigateNote(n.Path, "", row.ClickModifiers()&(ui.Cmd|ui.Ctrl) != 0)
 	}
+	return row
 }
 func (a *App) dropFolder(row ui.Element, path string, accent ui.Color) {
 	if _, over := ui.DragOver[fileDrag](row); over {

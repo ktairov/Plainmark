@@ -29,7 +29,11 @@ func (a *App) find() {
 func (d *Document) preparePreview() {
 	changed := !d.previewReady || d.previewVersion != d.Code.Buffer.Version()
 	if changed {
-		d.cleanSource = preview.Clean(d.Code.Buffer.String())
+		source := d.Tab.Draft
+		if !d.draftReady || d.draftVersion != d.Code.Buffer.Version() {
+			source = d.Code.Buffer.String()
+		}
+		d.cleanSource = preview.Clean(source)
 		d.previewVersion = d.Code.Buffer.Version()
 	}
 	query := ""
@@ -47,7 +51,6 @@ func (d *Document) preparePreview() {
 		} else {
 			d.Match = 0
 		}
-		d.previewDoc = parser.Parse(d.previewSource)
 		clear(d.codeDiagrams)
 		d.previewLines = append(d.previewLines[:0], 0)
 		for i, ch := range d.previewSource {
@@ -55,7 +58,7 @@ func (d *Document) preparePreview() {
 				d.previewLines = append(d.previewLines, i+1)
 			}
 		}
-		d.listMarkerDigits = orderedListDigits(d.previewDoc)
+		d.listMarkerDigits = orderedListDigits(parser.Parse(d.previewSource))
 		d.previewReady = true
 		d.lastQuery, d.lastMatch, d.lastUnlockRevision = query, d.Match, d.unlockRevision
 		d.searchRevision++
