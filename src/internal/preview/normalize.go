@@ -54,6 +54,9 @@ func currency(s string, i int) bool {
 // MyGo's conservative numeric-dollar heuristic does not reject $5x$ or prices
 // inside a formula. Currency and fenced/inline code retain their meaning.
 func Normalize(source string) string {
+	if !strings.Contains(source, "$") {
+		return source
+	}
 	var out, plain strings.Builder
 	var marker byte
 	length := 0

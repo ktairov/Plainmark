@@ -77,3 +77,38 @@ func TestAutolinkSearchKeepsLinkAndMathTypography(t *testing.T) {
 		t.Fatal("search broke autolink", got)
 	}
 }
+
+func TestCleanAppliesContextualTypographicDashes(t *testing.T) {
+	tests := []struct{ source, want string }{
+		{"# Реформы 1990--х годов", "# Реформы 1990-х годов"},
+		{"### Как могла выглядеть «правильная» программа реформ 1990\u2011\u2011х годов", "### Как могла выглядеть «правильная» программа реформ 1990\u2011х годов"},
+		{"1990-\u2011х, 1990\u2010\u2010Х и 1990\u2011х", "1990\u2011х, 1990\u2010Х и 1990\u2011х"},
+		{"Keep a\u2011\u2011b and `1990\u2011\u2011х`.", "Keep a\u2011\u2011b and `1990\u2011\u2011х`."},
+		{"1990--2000, **a---b** and (a -- b).", "1990–2000, **a—b** and (a – b)."},
+		{"Already – and —, &ndash; and &mdash;; A -- B.", "Already – and —, &ndash; and &mdash;; A – B."},
+		{"Say \\--- literally, or use --help; A --- B.", "Say \\--- literally, or use --help; A — B."},
+		{"Plain ---- stays put.", "Plain ---- stays put."},
+		{"First --- line\nSecond -- line\n\n---\n\nHeading\n---\n", "First — line\nSecond – line\n\n---\n\nHeading\n---\n"},
+		{"| A | B |\n| --- | :---: |\n| 1--2 | First<br>Second --- conclusion |", "| A | B |\n| --- | :---: |\n| 1–2 | First<br>Second — conclusion |"},
+		{"`a--b` and $a---b$ and x --- y\n\n```sh\ncommand --help\n```", "`a--b` and \\(a---b\\) and x — y\n\n```sh\ncommand --help\n```"},
+		{"[a--b](https://example.test/a---b), https://example.test/a--b, <https://example.test/a---b>, a--b@example.test, a -- b.",
+			"[a--b](https://example.test/a---b), https://example.test/a--b, <https://example.test/a---b>, a--b@example.test, a – b."},
+		{"[a--b]\n\n[a--b]: https://example.test/a--b", "[a--b]\n\n[a--b]: https://example.test/a--b"},
+	}
+	for _, tt := range tests {
+		if got := Clean(tt.source); got != tt.want {
+			t.Errorf("Prepare(%q) = %q, want %q", tt.source, got, tt.want)
+		}
+	}
+}
+
+func TestPlainPreviewPreparationDoesNotCopyText(t *testing.T) {
+	source := strings.Repeat("Plain paragraph without special markup.\n", 10000)
+	if allocations := testing.AllocsPerRun(30, func() {
+		if Clean(source) != source {
+			t.Fatal("changed plain text")
+		}
+	}); allocations != 0 {
+		t.Fatalf("plain preview preparation allocates: %.0f", allocations)
+	}
+}

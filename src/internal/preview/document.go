@@ -61,6 +61,9 @@ func Clean(src string) string {
 		}
 	}
 	src = Normalize(src)
+	if !strings.Contains(src, "<") && !mayContainDashRun(src) {
+		return src
+	}
 	d := parser.Parse(src)
 	var changes []edit
 	for i := 1; i < d.Len(); i++ {
@@ -70,7 +73,11 @@ func Clean(src string) string {
 			continue
 		}
 		hasList := false
-		for _, n := range d.Inlines(i) {
+		linkEnd := 0
+		for index, n := range d.Inlines(i) {
+			if n.Kind == parser.Link || n.Kind == parser.Image {
+				linkEnd = max(linkEnd, n.Next)
+			}
 			// Match Chatmark 477ffdf: prose mentions <br> literally;
 			// table cells retain it as a rendered line break.
 			if b.Kind != parser.TableCell && n.Kind == parser.HTML && n.Text != "" && breakPattern.FindString(n.Text) == n.Text {
@@ -90,9 +97,9 @@ func Clean(src string) string {
 				}
 				changes = append(changes, edit{n.Start, n.End, replacement})
 			}
-			if n.Kind == parser.Text && src[n.Start:n.End] == n.Text {
-				text := strings.NewReplacer("---", "—", "--", "–").Replace(n.Text)
-				if text != n.Text {
+			if n.Kind == parser.Text && index >= linkEnd {
+				text := typographicDashes(src[n.Start:n.End])
+				if text != src[n.Start:n.End] {
 					changes = append(changes, edit{n.Start, n.End, text})
 				}
 			}
