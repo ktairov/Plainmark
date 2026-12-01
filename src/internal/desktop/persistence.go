@@ -40,13 +40,7 @@ func (a *App) rememberRoot() {
 	}
 	r := settings.RootState{Tabs: []settings.StoredTab{}, Active: a.session.Active, SelectedFolder: a.activeFolder}
 	for _, tab := range a.session.Tabs {
-		d := a.docs[tab]
-		pos := d.Code.CursorPos()
-		editorY := d.Code.ScrollY()
-		if d.pendingEditorY != nil {
-			editorY = *d.pendingEditorY
-		}
-		r.Tabs = append(r.Tabs, settings.StoredTab{Path: tab.Note.Path, Mode: modeName(tab.Mode), PreviewY: d.Scroll.Y, EditorY: editorY, CursorLine: pos.Line, CursorColumn: pos.Col})
+		r.Tabs = append(r.Tabs, a.storedTab(tab))
 	}
 	for p, on := range a.pinned() {
 		if on {
@@ -77,7 +71,7 @@ func (a *App) captureState() ([]byte, error) {
 	return json.MarshalIndent(a.saved, "", "  ")
 }
 func (a *App) persistState() {
-	if a.writer == nil {
+	if a.writer == nil || a.queuedState.matches(a) {
 		return
 	}
 	data, err := a.captureState()
@@ -85,7 +79,11 @@ func (a *App) persistState() {
 		a.status = "Settings: " + err.Error()
 		return
 	}
-	a.writer.Queue(data)
+	if a.writer.Queue(data) {
+		// This records accepted work, not a successful disk write. Writer
+		// retains and retries the latest snapshot until it is saved.
+		a.queuedState.record(a)
+	}
 }
 func (a *App) readState(path string) error {
 	s, err := settings.Load(path)
@@ -93,6 +91,7 @@ func (a *App) readState(path string) error {
 		return err
 	}
 	a.saved = s
+	a.queuedState = stateObservation{}
 	a.windowStateLoaded = err == nil
 	a.preferences = s.Preferences
 	a.recent = append([]string(nil), s.Recent...)

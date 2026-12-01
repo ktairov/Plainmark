@@ -103,6 +103,7 @@ type App struct {
 	focusSearch         bool
 	saved               settings.State
 	writer              *settings.Writer
+	queuedState         stateObservation
 	windowStateLoaded   bool
 	popup               *popupState
 	popupReturnID       string
