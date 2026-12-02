@@ -91,7 +91,7 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 	for _, path := range a.recent {
 		target := path
 		entry := item("recent-folder:"+path, "recentFolders", "", blocked, func() { a.switchTo(target) })
-		entry.Label = path
+		entry.Label = folderMenuPath(path)
 		recent = append(recent, entry)
 	}
 	if len(recent) == 0 {

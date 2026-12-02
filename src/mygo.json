@@ -2,7 +2,7 @@
   "name": "Plainmark",
   "slug": "plainmark",
   "identifier": "com.plainmark.app",
-  "version": "0.2.63",
+  "version": "0.2.65",
   "main": "./cmd/plainmark",
   "icon": "resources/icon.png",
   "out": "build/release",
@@ -14,7 +14,7 @@
     "command": "plainmark"
   },
   "macos": {
-    "icon": "resources/icon.icns",
+    "icon": "resources/AppIcon.icon",
     "minimumSystemVersion": "12.0",
     "signingIdentity": "-",
     "infoPlist": { "CFBundleLocalizations": ["en", "ru"] }

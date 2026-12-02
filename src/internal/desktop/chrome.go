@@ -1,12 +1,29 @@
 package desktop
 
 import (
+	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 	"plainmark/internal/icons"
 	"plainmark/internal/session"
 )
+
+func folderMenuPath(path string) string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return path
+	}
+	rel, err := filepath.Rel(home, path)
+	if err != nil || filepath.IsAbs(rel) || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return path
+	}
+	if rel == "." {
+		return "~"
+	}
+	return "~" + string(filepath.Separator) + rel
+}
 
 func (a *App) toolbar(c *ui.Context) {
 	t := c.Theme()
@@ -40,7 +57,7 @@ func (a *App) toolbar(c *ui.Context) {
 			folders = append(folders, popupItem{label: a.menuText("noRecentFolders"), disabled: true})
 		}
 		for _, path := range a.recent {
-			folders = append(folders, popupItem{label: path, icon: "folder-open", disabled: a.busy, action: func() { a.switchTo(path) }})
+			folders = append(folders, popupItem{label: folderMenuPath(path), icon: "folder-open", disabled: a.busy, action: func() { a.switchTo(path) }})
 		}
 		folders = append(folders, popupItem{separator: true}, popupItem{label: a.t("Open folder"), icon: "folder-open", disabled: a.busy, action: a.chooseFolder})
 		folder.Role(ui.RoleMenuButton)
