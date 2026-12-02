@@ -3,11 +3,13 @@ package desktop
 import (
 	"maps"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 	"plainmark/internal/icons"
+	"plainmark/internal/settings"
 	"plainmark/internal/workspace"
 )
 
@@ -17,18 +19,20 @@ type sidebarRow struct {
 	note            *workspace.Entry
 	folder          *workspace.Folder
 	pinned, section bool
+	hasChildren     bool
 }
 
 type sidebarCache struct {
-	ready    bool
-	store    *workspace.Workspace
-	revision uint64
-	query    string
-	notes    []workspace.Entry
-	folders  []workspace.Folder
-	pinned   map[string]bool
-	expanded map[string]bool
-	rows     []sidebarRow
+	ready         bool
+	rootCollapsed bool
+	store         *workspace.Workspace
+	revision      uint64
+	query         string
+	notes         []workspace.Entry
+	folders       []workspace.Folder
+	pinned        map[string]bool
+	expanded      map[string]bool
+	rows          []sidebarRow
 }
 
 func sameSlice[T any](a, b []T) bool {
@@ -67,7 +71,7 @@ func (a *App) sidebarRows() []sidebarRow {
 		return nil
 	}
 	pins := a.pinned()
-	if cache.ready && cache.store == a.store && cache.revision == a.sidebarRevision && cache.query == a.query &&
+	if cache.ready && cache.rootCollapsed == a.sidebarCollapsed && cache.store == a.store && cache.revision == a.sidebarRevision && cache.query == a.query &&
 		sameSlice(cache.notes, a.snapshot.Notes) && sameSlice(cache.folders, a.snapshot.Folders) &&
 		maps.Equal(cache.pinned, pins) && sameExpanded(a.expanded, cache.expanded) {
 		return cache.rows
@@ -76,6 +80,7 @@ func (a *App) sidebarRows() []sidebarRow {
 		*cache = sidebarCache{}
 	}
 	cache.rows = a.buildSidebarRows()
+	cache.rootCollapsed = a.sidebarCollapsed
 	cache.ready, cache.store, cache.revision, cache.query = true, a.store, a.sidebarRevision, a.query
 	cache.notes, cache.folders = a.snapshot.Notes, a.snapshot.Folders
 	cache.pinned = maps.Clone(pins)
@@ -122,13 +127,16 @@ func (a *App) buildSidebarRows() []sidebarRow {
 		}
 	}
 	rows = append(rows, sidebarRow{key: "workspace-root", depth: -1})
+	if a.sidebarCollapsed && !filtered {
+		return rows
+	}
 	var walk func(string, int)
 	walk = func(folder string, depth int) {
 		for _, f := range folders[folder] {
 			if filtered && !visible[f.Path] {
 				continue
 			}
-			rows = append(rows, sidebarRow{key: "folder:" + f.Path, folder: f, depth: depth})
+			rows = append(rows, sidebarRow{key: "folder:" + f.Path, folder: f, depth: depth, hasChildren: len(folders[f.Path])+len(notes[f.Path]) > 0})
 			open := a.expanded[f.Path]
 			if open == nil {
 				value := false
@@ -147,15 +155,32 @@ func (a *App) buildSidebarRows() []sidebarRow {
 	return rows
 }
 
+// Reveal a note selected through a tab or navigation without undoing a manual
+// collapse on every frame. Pinned notes remain in their separate top section.
+func (a *App) revealSidebarSelection() {
+	path := a.session.Active
+	if path == a.sidebarSelection {
+		return
+	}
+	a.sidebarSelection = path
+	if path == "" || a.pinned()[path] {
+		return
+	}
+	a.sidebarCollapsed = false
+	for folder := parent(path); folder != ""; folder = parent(folder) {
+		open := true
+		a.expanded[folder] = &open
+	}
+}
+
 func (a *App) sidebar(c *ui.Context) {
-	t := c.Theme()
-	ui.Column(c).Fill().FontSize(float32(a.preferences.TreeFontSize)).Children(func() {
-		c.Key("note-search")
-		search := ui.SearchField(c, &a.query).Label(a.t("Search notes")).Placeholder(a.t("Search notes")).Height(30).Radius(8).Background(t.Surface).Border(1, t.Border).Margin(10, 12, 8, 12)
-		if a.focusSearch {
-			search.Focus()
-			a.focusSearch = false
-		}
+	a.revealSidebarSelection()
+	font := settings.Font(a.preferences.UIFont)
+	if a.preferences.UIFont == "system" {
+		font = "Inter, system-ui"
+	}
+	ui.Column(c).Fill().Font(font).FontSize(float32(a.preferences.TreeFontSize)).Children(func() {
+		a.sidebarSearch(c)
 		root := ""
 		if a.store != nil {
 			root = a.store.Root()
@@ -165,13 +190,21 @@ func (a *App) sidebar(c *ui.Context) {
 		rows := a.sidebarRows()
 		state.Key = func(i int) any { return rows[i].key }
 		panel.Children(func() {
-			list := ui.List(c, state, len(rows)).Grow(1).FillWidth().MinHeight(0).Padding(0, 10, 16, 10).Role(ui.RoleTree).Rows(func(r ui.ListRow) {
+			trackWidth := c.Theme().ScrollbarWidth
+			if trackWidth <= 0 {
+				trackWidth = 6
+			}
+			list := ui.List(c, state, len(rows)).Grow(1).FillWidth().MinHeight(0).Padding(0, trackWidth+6, 0, 10).Gap(2).Role(ui.RoleTree).Rows(func(r ui.ListRow) {
 				item := rows[r.Index]
 				if item.section {
 					ui.Text(r.Context, a.t("Pinned")).FontSize(12).Bold().Padding(8).Height(30)
 					return
 				}
-				ui.Row(r.Context).FillWidth().PaddingStart(float32(max(0, item.depth) * 16)).Children(func() {
+				ui.Row(r.Context).FillWidth().PaddingStart(float32(max(0, item.depth) * 19)).Children(func() {
+					for depth := 0; depth < item.depth; depth++ {
+						ui.Box(r.Context).Absolute().Left(float32(14 + depth*19)).Top(0).Bottom(-2).
+							Width(1).Background(r.Context.Theme().Border).PassThrough()
+					}
 					row := a.sidebarRow(r.Context, item)
 					if item.note != nil || item.folder != nil {
 						row.Level(item.depth + 1)
@@ -186,18 +219,79 @@ func (a *App) sidebar(c *ui.Context) {
 	})
 }
 
+// Match Chatmark's flat search control and primary-modifier + K shortcut.
+func (a *App) sidebarSearch(c *ui.Context) {
+	t := c.Theme()
+	muted := a.visual(c).muted
+	if c.Preferences().HighContrast {
+		muted = t.TextMuted
+	}
+	ui.Column(c).FillWidth().Shrink(0).Padding(10, 12, 8, 12).Children(func() {
+		ui.Row(c).FillWidth().Height(36).Padding(0, 9).Gap(7).AlignItems(ui.Center).
+			Radius(8).Border(1, t.Border).Background(t.Surface).Children(func() {
+			ui.Icon(c, icons.Get("search")).Size(17, 17).TextColor(muted)
+			c.Key("note-search")
+			input := ui.TextInputBase(c, &a.query).Placeholder(a.t("Search notes")).Label(a.t("Search notes")).
+				FontSize(14).TextColor(t.Text).PlaceholderColor(muted).Grow(1).MinWidth(0)
+			if a.focusSearch {
+				input.Focus()
+				a.focusSearch = false
+			}
+			if input.Shortcut(0, ui.KeyEscape) && a.query != "" {
+				a.query = ""
+				c.Invalidate()
+			}
+			if a.query == "" {
+				shortcut := "Ctrl K"
+				if runtime.GOOS == "darwin" {
+					shortcut = "⌘ K"
+				}
+				ui.Text(c, shortcut).Font(settings.Font("mono")).FontSize(10).TextColor(t.TextMuted).
+					Padding(2, 4).Radius(4).Border(1, t.Border)
+			} else {
+				clear := ui.ButtonBase(c).Label(a.t("Clear search")).Tooltip(a.t("Clear search")).Size(22, 24).Radius(8).Center()
+				if clear.Hovered() {
+					clear.Background(t.SurfaceHover)
+				}
+				clear.Children(func() { ui.Icon(c, icons.Get("x")).Size(17, 17).TextColor(t.Text) })
+				if clear.Clicked() {
+					a.query = ""
+					input.Focus()
+				}
+			}
+		})
+	})
+}
+
 func (a *App) sidebarRow(c *ui.Context, item sidebarRow) ui.Element {
 	if item.note != nil {
 		return a.noteRow(c, *item.note, item.pinned)
 	}
 	if item.folder == nil {
-		row := ui.ButtonBase(c).Key("workspace-root").Label(filepath.Base(a.store.Root())).FillWidth().Height(30).Padding(0, 12).Gap(8).Justify(ui.Start).Children(func() {
-			ui.Icon(c, icons.Get("folder-open")).Size(16, 16).TextColor(c.Theme().TextMuted)
-			ui.Text(c, filepath.Base(a.store.Root())).Bold().SingleLine().Ellipsis("…")
+		open := !a.sidebarCollapsed || strings.TrimSpace(a.query) != ""
+		row := ui.ButtonBase(c).Key("workspace-root").Label(filepath.Base(a.store.Root())).Role(ui.RoleTreeItem).Expanded(open).
+			FillWidth().Height(36).Padding(0, 9).Gap(6).Radius(7).Justify(ui.Start).AlignItems(ui.Center)
+		ink := a.visual(c).muted
+		if a.activeFolder == "" || row.Hovered() {
+			ink = c.Theme().Text
+			row.Background(ui.Hex(a.palette(c.Theme().Dark).AccentSoft))
+		}
+		row.Children(func() {
+			size := float32(a.preferences.TreeFontSize)
+			ui.Icon(c, icons.Get("folder-open")).Size(size, size).TextColor(ink)
+			ui.Text(c, filepath.Base(a.store.Root())).TextColor(ink).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
+			chevron := ui.Icon(c, icons.Get("chevron-down")).Size(13, 13).TextColor(ink)
+			if !open {
+				chevron.Rotate(-90)
+			}
 		})
 		context := a.pathPopup(c, row, "", true)
 		if row.Clicked() && !context {
 			a.activeFolder = ""
+			if strings.TrimSpace(a.query) == "" {
+				a.sidebarCollapsed = !a.sidebarCollapsed
+			}
+			c.Invalidate()
 		}
 		a.dropFolder(row, "", c.Theme().Accent)
 		return row
@@ -206,41 +300,44 @@ func (a *App) sidebarRow(c *ui.Context, item sidebarRow) ui.Element {
 	open := a.expanded[f.Path]
 	filtered := strings.TrimSpace(a.query) != ""
 	expanded := *open || filtered
-	row := ui.ButtonBase(c).Key(item.key).Role(ui.RoleTreeItem).Expanded(expanded).Label(f.Name).FillWidth().Height(30).Padding(0, 8, 0, 4).Gap(7).Justify(ui.Start).Radius(7).TextColor(c.Theme().TextMuted).Disabled(a.busy).Drag(fileDrag{f.Path})
+	row := ui.ButtonBase(c).Key(item.key).Role(ui.RoleTreeItem).Label(f.Name).FillWidth().Height(36).Padding(0, 8, 0, 2).Gap(6).Justify(ui.Start).AlignItems(ui.Center).Radius(7).TextColor(c.Theme().TextMuted).Disabled(a.busy).Drag(fileDrag{f.Path})
+	if item.hasChildren {
+		row.Expanded(expanded)
+	}
+	ink := a.visual(c).muted
+	if a.activeFolder == f.Path || row.Hovered() {
+		ink = c.Theme().Text
+	}
+	row.TextColor(ink)
 	row.Children(func() {
-		arrow := ui.ButtonBase(c).Size(16, 16).TextColor(c.Theme().TextMuted).Role(ui.RoleNone).Disabled(a.busy)
-		// Use the existing down chevron rotated for the closed state.
-		arrow.Children(func() {
-			icon := ui.Icon(c, icons.Get("chevron-down")).Size(14, 14)
-			if !expanded {
-				icon.Rotate(-90)
+		if item.hasChildren {
+			arrow := ui.ButtonBase(c).Label("Toggle "+f.Name).Size(22, 28).Center().TextColor(c.Theme().TextMuted).Role(ui.RoleNone).Disabled(a.busy)
+			arrow.Children(func() {
+				chevron := ui.Icon(c, icons.Get("chevron-down")).Size(14, 14)
+				if !expanded {
+					chevron.Rotate(-90)
+				}
+			})
+			if arrow.Clicked() {
+				if !filtered {
+					*open = !*open
+				}
+				row.Focus()
+				c.Invalidate()
 			}
-		})
-		if arrow.Clicked() {
-			if !filtered {
-				*open = !*open
-			}
-			row.Focus()
-			c.Invalidate()
+		} else {
+			ui.Box(c).Width(22)
 		}
-		icon := "folder"
-		if expanded {
-			icon = "folder-open"
-		}
-		ui.Icon(c, icons.Get(icon)).Size(14, 14)
+		size := float32(a.preferences.TreeFontSize)
+		ui.Icon(c, icons.Get("folder")).Size(size, size)
 		ui.Text(c, f.Name).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
 	})
-	if a.activeFolder == f.Path {
-		row.Background(c.Theme().SurfaceHover)
-	} else if row.Hovered() {
-		row.Background(c.Theme().Surface)
+	if a.activeFolder == f.Path || row.Hovered() {
+		row.Background(ui.Hex(a.palette(c.Theme().Dark).AccentSoft))
 	}
 	context := a.pathPopup(c, row, f.Path, true)
 	if row.Clicked() && !context {
 		a.activeFolder = f.Path
-		if !filtered {
-			*open = !*open
-		}
 		c.Invalidate()
 	}
 	a.dropFolder(row, f.Path, c.Theme().Accent)
@@ -259,7 +356,10 @@ func (a *App) sidebarKeys(c *ui.Context, row ui.Element, rows []sidebarRow, inde
 	case row.Shortcut(0, ui.KeyUp):
 		next--
 	case row.Shortcut(0, ui.KeyRight):
-		if f := rows[index].folder; f != nil {
+		if rows[index].key == "workspace-root" && a.sidebarCollapsed {
+			a.sidebarCollapsed = false
+			c.Invalidate()
+		} else if f := rows[index].folder; f != nil {
 			if !*a.expanded[f.Path] && strings.TrimSpace(a.query) == "" {
 				*a.expanded[f.Path] = true
 				c.Invalidate()
@@ -268,7 +368,10 @@ func (a *App) sidebarKeys(c *ui.Context, row ui.Element, rows []sidebarRow, inde
 			}
 		}
 	case row.Shortcut(0, ui.KeyLeft):
-		if f := rows[index].folder; f != nil && *a.expanded[f.Path] && strings.TrimSpace(a.query) == "" {
+		if rows[index].key == "workspace-root" && strings.TrimSpace(a.query) == "" {
+			a.sidebarCollapsed = true
+			c.Invalidate()
+		} else if f := rows[index].folder; f != nil && *a.expanded[f.Path] && strings.TrimSpace(a.query) == "" {
 			*a.expanded[f.Path] = false
 			c.Invalidate()
 		} else {

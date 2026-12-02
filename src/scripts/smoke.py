@@ -131,7 +131,7 @@ def main():
                 rpc("act", id=lock["id"], action="press")
                 wait_tree(lambda nodes: not any(n.get("label") == "Lock" for n in nodes), "block did not lock")
                 assert "# Legacy secret" not in note.read_text(encoding="utf-8"), "preview wrote plaintext to file"
-                sidebar_visible = lambda nodes: any(n.get("role") == "textField" and "search" in n.get("states", []) for n in nodes)
+                sidebar_visible = lambda nodes: any(n.get("role") == "textField" and n.get("key") == "note-search" for n in nodes)
                 wait_tree(sidebar_visible, "sidebar search missing")
                 rpc("act", key="toggle-sidebar", action="press")
                 wait_tree(lambda nodes: not sidebar_visible(nodes), "sidebar icon did not hide sidebar")

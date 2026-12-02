@@ -35,9 +35,7 @@ def main():
 
             assert not child_visible(), "folder should start collapsed"
             app.click("folder:folder")
-            app.wait(child_visible, "clicking the folder row did not expand it")
-            app.click("folder:folder")
-            app.wait(lambda: not child_visible(), "clicking the folder row did not collapse it")
+            assert not child_visible(), "selecting the folder row must not expand it"
             # The native TreeItem arrow handles its own click; the row must not toggle twice.
             for expanded in (True, False):
                 row = next(n for n in app.tree() if n.get("key") == "folder:folder")
@@ -70,7 +68,7 @@ def main():
         finally:
             app.close()
         assert (notes / "c.md").read_text() == "# Third\n\nThird document", "discard overwrote the note"
-        print("PASS: folder row/arrow expand and collapse, plain click replaces, Cmd-click adds, existing tabs deduplicate, dirty draft survives, discard keeps disk unchanged")
+        print("PASS: folder row selects, arrow expands and collapses, plain click replaces, Cmd-click adds, existing tabs deduplicate, dirty draft survives, discard keeps disk unchanged")
 
 
 if __name__ == "__main__":

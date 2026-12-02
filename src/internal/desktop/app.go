@@ -74,6 +74,8 @@ type App struct {
 	wrap                bool
 	ratio, sidebarWidth float32
 	sidebarVisible      bool
+	sidebarCollapsed    bool
+	sidebarSelection    string
 	lastVisibleTab      *session.Tab
 	query, activeFolder string
 	expanded            map[string]*bool
@@ -295,6 +297,8 @@ func (a *App) applyWorkspace(loaded loadedWorkspace) {
 	a.activeFolder = ""
 	a.query = ""
 	a.expanded = map[string]*bool{}
+	a.sidebarCollapsed = false
+	a.sidebarSelection = ""
 	if a.pins[w.Root()] == nil {
 		a.pins[w.Root()] = map[string]bool{}
 	}

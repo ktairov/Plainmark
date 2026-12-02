@@ -25,7 +25,7 @@ def main():
             app.rpc("act", key="cancel-settings", action="press")
             app.wait(lambda: not any(n.get("role") == "dialog" for n in app.tree()), "settings did not close")
             app.menu("View", "Hide Sidebar")
-            visible = lambda: any(n.get("role") == "textField" and "search" in n.get("states", []) for n in app.tree())
+            visible = lambda: any(n.get("role") == "textField" and n.get("key") == "note-search" for n in app.tree())
             app.wait(lambda: not visible(), "Hide Sidebar failed")
             app.menu("View", "Show Sidebar")
             app.wait(visible, "Show Sidebar label/action failed")

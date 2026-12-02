@@ -63,7 +63,7 @@ func TestNativeMenuMatchesOriginalStructureAndState(t *testing.T) {
 	if !menuByID(template, "view-preview").Checked {
 		t.Fatal("current mode not checked")
 	}
-	if menuByID(template, "find").Accelerator != "CmdOrCtrl+F" || menuByID(template, "settings").Accelerator != "CmdOrCtrl+," {
+	if menuByID(template, "find").Accelerator != "CmdOrCtrl+F" || menuByID(template, "settings").Accelerator != "CmdOrCtrl+," || menuByID(template, "search-notes").Accelerator != "CmdOrCtrl+K" {
 		t.Fatal("shortcuts changed")
 	}
 	a.pinned()["a.md"] = true
@@ -139,6 +139,34 @@ func TestSettingsPrimaryCommaShortcut(t *testing.T) {
 	tt.Key(ui.Cmd, ui.KeyComma)
 	if a.settingsOpen {
 		t.Fatal("settings shortcut opened over another modal")
+	}
+}
+
+func TestSidebarSearchShortcutDoesNotEditNote(t *testing.T) {
+	a, _ := workspaceApp(t)
+	d := a.current()
+	d.Tab.Mode = session.Edit
+	a.sidebarVisible = false
+	tt := ui.NewTester(a.view, 1220, 820)
+	tt.Frame()
+	if err := tt.Click("Markdown editor"); err != nil {
+		t.Fatal(err)
+	}
+	source := d.Code.Buffer.String()
+	tt.Key(ui.Cmd, ui.KeyK)
+	tt.Type("Second")
+	if !a.sidebarVisible || a.query != "Second" || d.Code.Buffer.String() != source {
+		t.Fatal("primary+K did not focus sidebar search without editing note")
+	}
+	tt.Key(0, ui.KeyEscape)
+	if a.query != "" {
+		t.Fatal("Escape did not clear sidebar query")
+	}
+	d.Tab.Mode = session.Preview
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyF)
+	if !d.FindOpen || a.query != "" {
+		t.Fatal("primary+F did not remain note search")
 	}
 }
 

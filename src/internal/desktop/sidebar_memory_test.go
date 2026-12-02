@@ -163,6 +163,15 @@ func TestSidebarFolderKeyboardNavigation(t *testing.T) {
 	if err := tt.Click("folder"); err != nil {
 		t.Fatal(err)
 	}
+	if *a.expanded["folder"] || a.activeFolder != "folder" {
+		t.Fatal("folder row must select without expanding")
+	}
+	if err := tt.Click("Toggle folder"); err != nil {
+		t.Fatal(err)
+	}
+	if !*a.expanded["folder"] {
+		t.Fatal("disclosure did not expand folder")
+	}
 	tt.Key(0, ui.KeyRight) // Enter the first child of the open folder.
 	tt.Key(0, ui.KeyLeft)  // Return to its parent.
 	tt.Key(0, ui.KeyLeft)  // Close the parent.
@@ -172,5 +181,35 @@ func TestSidebarFolderKeyboardNavigation(t *testing.T) {
 	tt.Key(0, ui.KeyRight)
 	if !tt.HasText("Child") {
 		t.Fatal("keyboard did not reopen folder")
+	}
+}
+
+func TestSidebarRootCollapseLeavesPinnedVisible(t *testing.T) {
+	a, root := workspaceApp(t)
+	a.pinned()["a.md"] = true
+	tt := ui.NewTester(a.sidebar, 340, 500)
+	tt.Frame()
+	if err := tt.Click(filepath.Base(root)); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("First") || tt.HasText("Second") || !a.sidebarCollapsed {
+		t.Fatal("root collapse must hide the tree but retain pinned notes")
+	}
+	tt.Key(0, ui.KeyRight)
+	if !tt.HasText("Second") {
+		t.Fatal("keyboard did not reopen root")
+	}
+	a.sidebarCollapsed = true
+	a.session.Active = "folder/child.md"
+	tt.Frame()
+	if !tt.HasText("Child") || a.sidebarCollapsed {
+		t.Fatal("tab selection did not reveal its note")
+	}
+	if err := tt.Click("Toggle folder"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if tt.HasText("Child") {
+		t.Fatal("manual collapse was undone for the same selected note")
 	}
 }

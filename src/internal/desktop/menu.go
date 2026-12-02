@@ -117,7 +117,7 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 		{Role: mygo.RoleUndo}, {Role: mygo.RoleRedo}, mygo.Separator(),
 		{Role: mygo.RoleCut}, {Role: mygo.RoleCopy}, {Role: mygo.RolePaste}, {Role: mygo.RoleSelectAll}, mygo.Separator(),
 		item("find", "find", "CmdOrCtrl+F", blocked || !hasNote, a.find),
-		item("search-notes", "searchNotes", "CmdOrCtrl+Shift+F", blocked || a.store == nil, func() { a.sidebarVisible = true; a.focusSearch = true }),
+		item("search-notes", "searchNotes", "CmdOrCtrl+K", blocked || a.store == nil, func() { a.sidebarVisible = true; a.focusSearch = true }),
 	}
 	view := []*mygo.MenuItem{}
 	for _, choice := range viewModes {

@@ -40,6 +40,10 @@ func (a *App) view(c *ui.Context) {
 		}
 	}
 	if !a.menuBlocked() {
+		if a.store != nil && c.Shortcut(ui.Cmd, ui.KeyK) {
+			a.sidebarVisible = true
+			a.focusSearch = true
+		}
 		if c.Shortcut(ui.Cmd, ui.KeyComma) {
 			a.closePopup()
 			a.openSettings()
@@ -151,20 +155,20 @@ func (a *App) noteRow(c *ui.Context, n workspace.Entry, pinned bool) ui.Element 
 	if pinned {
 		row = ui.ButtonBase(c).FillWidth().Padding(0, 12).Justify(ui.Start).Selected(active)
 	} else {
-		row = ui.ButtonBase(c).FillWidth().Padding(0, 8, 0, 27).Justify(ui.Start).Role(ui.RoleTreeItem).Selected(active)
+		row = ui.ButtonBase(c).FillWidth().Padding(0, 8, 0, 4).Justify(ui.Start).Role(ui.RoleTreeItem).Selected(active)
 	}
-	row.Label(n.Title).Gap(7).Height(30).Radius(7).TextColor(color).Children(func() {
-		name := "file-text"
+	row.Label(n.Title).Gap(4).Height(36).AlignItems(ui.Center).Radius(7).TextColor(color).Children(func() {
 		if pinned {
-			name = "pin"
+			ui.Icon(c, icons.Get("pin")).Size(14, 14).TextColor(color)
+		} else {
+			ui.Box(c).Width(18)
 		}
-		ui.Icon(c, icons.Get(name)).Size(14, 14).TextColor(color)
 		ui.Text(c, n.Title).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
 	})
 	if active {
-		row.Background(c.Theme().SurfaceHover)
+		row.Background(ui.Hex(a.palette(c.Theme().Dark).Selected))
 	} else if row.Hovered() {
-		row.Background(c.Theme().Surface)
+		row.Background(ui.Hex(a.palette(c.Theme().Dark).AccentSoft))
 	}
 	row.Tooltip(n.Path).Disabled(a.busy).Drag(fileDrag{n.Path})
 	context := a.pathPopup(c, row, n.Path, false)
