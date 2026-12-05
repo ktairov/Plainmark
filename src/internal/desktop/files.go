@@ -140,14 +140,21 @@ func (a *App) submitForm() {
 func (a *App) movePath(path, to string) {
 	a.operation(path, false, func(w *workspace.Workspace) (workspace.Result, error) { return w.Move(path, to) })
 }
-func (a *App) askDelete(path string) {
+
+// tabsUnder lists the open notes inside path, used to guard and close a
+// subtree before delete operations.
+func (a *App) tabsUnder(path string) []string {
 	var paths []string
 	for _, t := range a.session.Tabs {
 		if session.Under(t.Note.Path, path) {
 			paths = append(paths, t.Note.Path)
 		}
 	}
-	a.guard(paths, func() {
+	return paths
+}
+
+func (a *App) askDelete(path string) {
+	a.guard(a.tabsUnder(path), func() {
 		w := a.store
 		a.async(func() (func(), error) {
 			info, err := w.TrashInfo(path)
@@ -170,13 +177,7 @@ func (a *App) deleteConfirmed() {
 		}
 		s, err := w.Scan()
 		return func() {
-			var paths []string
-			for _, t := range a.session.Tabs {
-				if session.Under(t.Note.Path, path) {
-					paths = append(paths, t.Note.Path)
-				}
-			}
-			a.session.Close(paths)
+			a.session.Close(a.tabsUnder(path))
 			a.cleanupDocs()
 			for p := range a.pinned() {
 				if session.Under(p, path) {
