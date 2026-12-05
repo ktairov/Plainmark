@@ -2,16 +2,44 @@ package desktop
 
 import (
 	"github.com/egoist/mygo/ui"
+
+	"plainmark/internal/settings"
 )
 
 // Form controls are larger than the compact title-bar buttons.
 type visualStyle struct{ page, control, text, secondary, muted, border, softBorder, strongBorder, accent, accentSoft, accentText, hover, controlHover, danger, dangerText ui.Color }
 
+// paletteKey identifies the cached visual style: the effective mode plus the
+// theme palette it derives from. Theme changes simply miss the cache.
+type paletteKey struct {
+	dark  bool
+	theme string
+}
+
+// visual parses palette colors once per mode and theme; ui.Hex parses strings
+// on every call, and many widgets request the style within one frame.
 func (a *App) visual(c *ui.Context) visualStyle {
-	p := a.palette(c.Theme().Dark)
+	dark := c.Theme().Dark
+	theme := a.preferences.DayTheme
+	if dark {
+		theme = a.preferences.NightTheme
+	}
+	key := paletteKey{dark: dark, theme: theme}
+	if v, ok := a.visualCache[key]; ok {
+		return v
+	}
+	v := buildVisual(a.palette(dark), dark)
+	if a.visualCache == nil {
+		a.visualCache = map[paletteKey]visualStyle{}
+	}
+	a.visualCache[key] = v
+	return v
+}
+
+func buildVisual(p settings.Palette, dark bool) visualStyle {
 	page, border, text, accent, control := ui.Hex(p.Page), ui.Hex(p.Border), ui.Hex(p.Text), ui.Hex(p.Accent), ui.Hex(p.Control)
 	dangerText := ui.Hex("#ffffff")
-	if c.Theme().Dark {
+	if dark {
 		dangerText = ui.Hex("#2a110e")
 	}
 	return visualStyle{page: page, control: control, text: text, secondary: ui.Hex(p.TextSecondary), muted: ui.Hex(p.Muted), border: border, softBorder: border.Mix(page, .35), strongBorder: border.Mix(text, .25), accent: accent, accentSoft: ui.Hex(p.AccentSoft), accentText: ui.Hex(p.AccentContrast), hover: accent.Mix(page, .91), controlHover: accent.Mix(control, .86), danger: ui.Hex(p.Danger), dangerText: dangerText}

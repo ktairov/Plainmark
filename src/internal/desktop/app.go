@@ -128,6 +128,7 @@ type App struct {
 	crypto              *cryptoForm
 	preferences         settings.Preferences
 	beforePreferences   settings.Preferences
+	visualCache         map[paletteKey]visualStyle
 	settingsOpen        bool
 	settingsSection     string
 	settingsPreviewMode string
