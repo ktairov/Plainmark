@@ -82,7 +82,7 @@ func (a *App) preview(c *ui.Context, d *Document) {
 		d.MD.OnLink = func(href string) {
 			path, anchor, external, err := preview.ResolveLink(d.Tab.Note.Path, href)
 			if err != nil {
-				a.status = err.Error()
+				a.plainStatus(err.Error())
 				return
 			}
 			if external != "" {

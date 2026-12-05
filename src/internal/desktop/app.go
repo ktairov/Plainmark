@@ -106,7 +106,7 @@ type App struct {
 	readingNote         bool
 	refreshNeeded       bool
 	busy                bool
-	status              string
+	status              appStatus
 	wrap                bool
 	ratio, sidebarWidth float32
 	sidebarVisible      bool
@@ -160,7 +160,7 @@ func New() (*App, error) {
 		return nil, err
 	}
 	return &App{math: m, docs: map[*session.Tab]*Document{}, preferences: settings.Defaults(), saved: settings.NewState(), resolvedLanguage: "en", wrap: true, ratio: 50, sidebarWidth: settings.DefaultSidebarWidth, sidebarVisible: true,
-		expanded: map[string]*bool{}, pins: map[string]map[string]bool{}, status: "Open a Markdown folder or file to begin",
+		expanded: map[string]*bool{}, pins: map[string]map[string]bool{}, status: appStatus{kind: statusPlain, text: "Open a Markdown folder or file to begin"},
 		run: func(fn func()) { go fn() }, trash: func(path string) error { return mygo.Shell.TrashItem(path) }}, nil
 }
 func (a *App) current() *Document { return a.docs[a.session.Current()] }
@@ -190,7 +190,7 @@ func (a *App) async(work func() (func(), error)) {
 			}
 			a.busy = false
 			if err != nil {
-				a.status = err.Error()
+				a.plainStatus(err.Error())
 			}
 			if apply != nil {
 				apply()

@@ -27,7 +27,7 @@ func Run(path string) error {
 		writable = configErr == nil
 	}
 	if configErr != nil {
-		a.status = "Settings: " + configErr.Error()
+		a.settingsStatus(configErr.Error())
 	}
 	if path == "" {
 		path = os.Getenv("NOTES_ROOT")
@@ -37,7 +37,7 @@ func Run(path string) error {
 	}
 	if path != "" {
 		if err = a.load(path); err != nil {
-			a.status = err.Error()
+			a.plainStatus(err.Error())
 		}
 	}
 	locale := a.preferences.Language

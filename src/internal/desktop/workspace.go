@@ -76,7 +76,7 @@ func (a *App) applyWorkspace(loaded loadedWorkspace) {
 	}
 	a.recent = recent
 	a.restoreRoot(loaded)
-	a.status = "Opened " + w.Root()
+	a.openedStatus(w.Root())
 }
 
 // Synchronous initialization before the event loop, and in headless tests.
@@ -116,7 +116,7 @@ func (a *App) attachWatch(w *workspace.Workspace, watch *workspace.Watcher) {
 				}
 				a.update(func() {
 					if a.store == w {
-						a.status = "Watcher: " + err.Error()
+						a.watcherStatus(err.Error())
 					}
 				})
 			}
@@ -163,7 +163,7 @@ func (a *App) refresh() {
 				}
 			}
 			a.cleanupDocs()
-			a.status = "Workspace refreshed"
+			a.plainStatus("Workspace refreshed")
 		}, nil
 	})
 }

@@ -108,9 +108,9 @@ func (a *App) operation(from string, openCreated bool, work func(*workspace.Work
 				a.openTab(*note, session.Edit)
 			}
 			a.form = nil
-			a.status = "Updated " + r.Path
+			a.updatedStatus(r.Path, "")
 			if scanErr != nil {
-				a.status = "Updated " + r.Path + "; refresh failed: " + scanErr.Error()
+				a.updatedStatus(r.Path, "refresh failed: "+scanErr.Error())
 			}
 		}, nil
 	})
@@ -191,7 +191,7 @@ func (a *App) deleteConfirmed() {
 				a.snapshot = s
 			}
 			a.deleting = nil
-			a.status = "Moved to Trash: " + path
+			a.trashedStatus(path)
 		}, err
 	})
 }
@@ -213,7 +213,7 @@ func (a *App) reload(d *Document) {
 			d.previewReady = false
 			d.Unlocked = map[string]string{}
 			d.unlockRevision++
-			a.status = "Reloaded " + path
+			a.reloadedStatus(path)
 		}, nil
 	})
 }
@@ -251,7 +251,7 @@ func (a *App) saveCopy(d *Document) {
 		if err = os.Rename(f.Name(), path); err != nil {
 			return nil, err
 		}
-		return func() { a.status = "Saved copy: " + path }, nil
+		return func() { a.savedCopyStatus(path) }, nil
 	})
 }
 

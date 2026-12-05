@@ -125,7 +125,7 @@ func TestSaveKeepsDraftOnExternalConflict(t *testing.T) {
 		t.Fatal(err)
 	}
 	if string(data) != "external" || a.current().Code.Buffer.String() != "draft" || !a.current().Code.Buffer.Modified() || !a.current().Tab.Conflict {
-		t.Fatalf("conflict lost data: disk=%q draft=%q status=%q", data, a.current().Code.Buffer.String(), a.status)
+		t.Fatalf("conflict lost data: disk=%q draft=%q status=%q", data, a.current().Code.Buffer.String(), a.displayStatus())
 	}
 }
 

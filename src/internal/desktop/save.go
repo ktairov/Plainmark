@@ -24,7 +24,7 @@ func (a *App) saveDocument(d *Document, force bool, done func(error)) {
 	var content bytes.Buffer
 	_, err := d.Code.Buffer.Snapshot().WriteTo(&content)
 	if err != nil {
-		a.status = err.Error()
+		a.plainStatus(err.Error())
 		return
 	}
 	submitted := content.String()
@@ -59,7 +59,7 @@ func (a *App) saveDocument(d *Document, force bool, done func(error)) {
 			if d.Code.Buffer.String() == session.Normalize(submitted) {
 				d.Code.Buffer.MarkSaved()
 			}
-			a.status = "Saved " + n.Path
+			a.savedStatus(n.Path)
 			if done != nil {
 				done(nil)
 			}

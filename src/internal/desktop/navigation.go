@@ -37,7 +37,7 @@ func (a *App) switchTo(path string) {
 func (a *App) openAbsolute(path string) {
 	full, err := filepath.Abs(path)
 	if err != nil {
-		a.status = err.Error()
+		a.plainStatus(err.Error())
 		return
 	}
 	if a.store != nil {
@@ -96,7 +96,7 @@ func (a *App) navigateNote(path, anchor string, newTab bool) {
 				a.pumpFiles()
 			}()
 			if err != nil {
-				a.status = err.Error()
+				a.plainStatus(err.Error())
 				return
 			}
 			a.flush()
@@ -116,7 +116,7 @@ func (a *App) navigateNote(path, anchor string, newTab bool) {
 				d.MD.Anchor = anchor
 				d.MD.AnchorVersion++
 			}
-			a.status = "Opened " + path
+			a.openedStatus(path)
 		})
 	})
 }

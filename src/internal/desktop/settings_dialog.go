@@ -18,7 +18,7 @@ func (a *App) closeSettings(apply bool) {
 	if !apply {
 		a.preferences = a.beforePreferences
 	} else {
-		a.status = "Settings applied"
+		a.plainStatus("Settings applied")
 		a.windowColorOverride = ""
 	}
 	a.settingsPreviewMode = ""

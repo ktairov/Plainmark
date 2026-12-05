@@ -2,7 +2,6 @@ package desktop
 
 import (
 	"strconv"
-	"strings"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -17,14 +16,6 @@ func (a *App) language() string {
 	return a.resolvedLanguage
 }
 func (a *App) t(text string, args ...string) string { return locales.Text(a.language(), text, args...) }
-func (a *App) displayStatus() string {
-	for _, p := range []struct{ prefix, template string }{{"Opened ", "Opened {path}"}, {"Saved copy: ", "Saved copy: {path}"}, {"Saved ", "Saved {path}"}, {"Updated ", "Updated {path}"}, {"Reloaded ", "Reloaded {path}"}, {"Moved to Trash: ", "Moved to Trash: {path}"}} {
-		if strings.HasPrefix(a.status, p.prefix) {
-			return a.t(p.template, "path", strings.TrimPrefix(a.status, p.prefix))
-		}
-	}
-	return a.t(a.status)
-}
 func (a *App) applyStyle(c *ui.Context) {
 	a.resolvedLanguage = c.Locale()
 	// Read the system theme before replacing the context's palette. A toolbar

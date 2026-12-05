@@ -149,7 +149,7 @@ func TestNoteLinksAndMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	if a.current().Tab.Note.Path != "folder/child.md" {
-		t.Fatalf("relative link did not open note: active=%s status=%s texts=%q", a.session.Active, a.status, tt.Texts())
+		t.Fatalf("relative link did not open note: active=%s status=%s texts=%q", a.session.Active, a.displayStatus(), tt.Texts())
 	}
 	tt.Frame()
 	if a.current().Scroll.Y <= 0 {
@@ -175,7 +175,7 @@ func TestPlainNoteLinkReplacesCurrentTab(t *testing.T) {
 	tt.ClickAt(link.X+5, link.Y+link.H/2)
 
 	if a.session.Active != "b.md" || len(a.session.Tabs) != 1 {
-		t.Fatalf("ordinary note link: active=%s count=%d status=%s", a.session.Active, len(a.session.Tabs), a.status)
+		t.Fatalf("ordinary note link: active=%s count=%d status=%s", a.session.Active, len(a.session.Tabs), a.displayStatus())
 	}
 }
 func TestEncryptedBlockUnlockLockAndNavigation(t *testing.T) {
@@ -203,7 +203,7 @@ func TestEncryptedBlockUnlockLockAndNavigation(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(d.Unlocked) != 1 || a.crypto != nil {
-		t.Fatal("unlock failed", a.status)
+		t.Fatal("unlock failed", a.displayStatus())
 	}
 	for _, plain := range d.Unlocked {
 		if plain != "# Legacy secret\nold note" {

@@ -7,7 +7,6 @@ import (
 	"maps"
 	"os"
 	"sort"
-	"strings"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui/editor"
@@ -58,7 +57,7 @@ func (a *App) persistState() {
 	}
 	data, err := a.captureState()
 	if err != nil {
-		a.status = "Settings: " + err.Error()
+		a.settingsStatus(err.Error())
 		return
 	}
 	if a.writer.Queue(data) {
@@ -96,9 +95,9 @@ func (a *App) watchStateWrites() {
 		for err := range writer.Results {
 			a.update(func() {
 				if err != nil {
-					a.status = "Settings: " + err.Error()
-				} else if strings.HasPrefix(a.status, "Settings: ") {
-					a.status = ""
+					a.settingsStatus(err.Error())
+				} else if a.status.kind == statusSettings {
+					a.status = appStatus{}
 				}
 			})
 		}

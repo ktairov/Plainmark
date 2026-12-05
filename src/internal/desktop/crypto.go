@@ -30,12 +30,12 @@ func (a *App) beginEncrypt() {
 		return
 	}
 	if d.Tab.Mode == session.Preview {
-		a.status = "Switch to Edit or Split and select text first"
+		a.plainStatus("Switch to Edit or Split and select text first")
 		return
 	}
 	sels := d.Code.Selections()
 	if len(sels) == 0 || sels[0].Empty() {
-		a.status = "Select text to encrypt"
+		a.plainStatus("Select text to encrypt")
 		return
 	}
 	s := sels[0]
@@ -91,11 +91,11 @@ func (a *App) submitCrypto() {
 				buf.Transact(func() { buf.Edit(editor.Edit{Start: f.from, End: f.to, Text: block}) })
 				f.doc.Code.Select(f.from+len(block), f.from+len(block))
 				f.doc.Tab.Draft = buf.String()
-				a.status = "Selection encrypted; save the note to write it to disk"
+				a.plainStatus("Selection encrypted; save the note to write it to disk")
 			} else {
 				f.doc.Unlocked[f.payload] = result
 				f.doc.unlockRevision++
-				a.status = "Encrypted block unlocked"
+				a.plainStatus("Encrypted block unlocked")
 			}
 			a.closeCrypto()
 		}, nil
