@@ -1,0 +1,99 @@
+package desktop
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
+	"plainmark/internal/settings"
+)
+
+func Run(path string) error {
+	mygo.App.SetName("Plainmark")
+	mygo.App.SetLanguages("en", "ru")
+	// Keep receiving OS appearance changes even while the window uses a local palette.
+	mygo.Theme.SetSource(mygo.ThemeSystem)
+	a, err := New()
+	if err != nil {
+		return err
+	}
+	configPath, configErr := settings.ConfigPath()
+	writable := configErr == nil
+	if configErr == nil {
+		configErr = a.readState(configPath)
+		writable = configErr == nil
+	}
+	if configErr != nil {
+		a.status = "Settings: " + configErr.Error()
+	}
+	if path == "" {
+		path = os.Getenv("NOTES_ROOT")
+	}
+	if path == "" {
+		path = a.saved.Root
+	}
+	if path != "" {
+		if err = a.load(path); err != nil {
+			a.status = err.Error()
+		}
+	}
+	locale := a.preferences.Language
+	if locale == "system" {
+		locale = ""
+	}
+	mygo.App.SetLocale(locale)
+	mygo.App.SetWindowStateStore(a)
+	a.nativeLocale = a.preferences.Language
+	mygo.App.OnOpenFile(func(path string) { a.update(func() { a.pendingFiles = append(a.pendingFiles, path); a.pumpFiles() }) })
+	var removeModeShortcuts func()
+	mygo.App.WhenReady(func() {
+		if writable {
+			a.writer = settings.NewWriter(configPath)
+		}
+		options := a.windowOptions()
+		options.Content = ui.View(a.view)
+		a.win = mygo.NewWindow(options)
+		a.installMenu()
+		removeModeShortcuts = a.installModeShortcuts()
+		a.watchStateWrites()
+		if a.store != nil {
+			w := a.store
+			a.async(func() (func(), error) {
+				watch, err := w.Watch(context.Background())
+				return func() { a.attachWatch(w, watch) }, err
+			})
+		}
+		a.win.OnClose(func(e *mygo.CloseEvent) {
+			if a.closeAllowed {
+				return
+			}
+			e.PreventDefault()
+			a.requestQuit()
+		})
+		mygo.App.OnBeforeQuit(func(e *mygo.QuitEvent) {
+			if a.closeAllowed {
+				return
+			}
+			e.PreventDefault()
+			a.requestQuit()
+		})
+		a.pumpFiles()
+	})
+	mygo.App.OnQuit(func() {
+		if removeModeShortcuts != nil {
+			removeModeShortcuts()
+		}
+		if a.watcher != nil {
+			a.watcher.Close()
+		}
+		if a.writer != nil {
+			if err := a.writer.Close(); err != nil {
+				fmt.Fprintln(os.Stderr, "Settings:", err)
+			}
+		}
+	})
+	return mygo.App.Run()
+}
