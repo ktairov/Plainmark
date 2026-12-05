@@ -35,6 +35,7 @@ type sidebarCache struct {
 	rows          []sidebarRow
 }
 
+// sameSlice compares slices by backing-array identity rather than content.
 func sameSlice[T any](a, b []T) bool {
 	return len(a) == len(b) && (len(a) == 0 || &a[0] == &b[0])
 }
@@ -64,6 +65,16 @@ func copyExpanded(dst map[string]bool, src map[string]*bool) map[string]bool {
 	return dst
 }
 
+// valid reports whether cached rows can be reused for the app's current
+// state. A Scan always replaces the snapshot slices, so their unchanged
+// backing-array identity means unchanged content.
+func (c *sidebarCache) valid(app *App, pins map[string]bool) bool {
+	return c.ready && c.rootCollapsed == app.sidebarCollapsed && c.store == app.store &&
+		c.revision == app.sidebarRevision && c.query == app.query &&
+		sameSlice(c.notes, app.snapshot.Notes) && sameSlice(c.folders, app.snapshot.Folders) &&
+		maps.Equal(c.pinned, pins) && sameExpanded(app.expanded, c.expanded)
+}
+
 func (a *App) sidebarRows() []sidebarRow {
 	cache := &a.sidebarCache
 	if a.store == nil {
@@ -71,9 +82,7 @@ func (a *App) sidebarRows() []sidebarRow {
 		return nil
 	}
 	pins := a.pinned()
-	if cache.ready && cache.rootCollapsed == a.sidebarCollapsed && cache.store == a.store && cache.revision == a.sidebarRevision && cache.query == a.query &&
-		sameSlice(cache.notes, a.snapshot.Notes) && sameSlice(cache.folders, a.snapshot.Folders) &&
-		maps.Equal(cache.pinned, pins) && sameExpanded(a.expanded, cache.expanded) {
+	if cache.valid(a, pins) {
 		return cache.rows
 	}
 	if cache.store != a.store {
