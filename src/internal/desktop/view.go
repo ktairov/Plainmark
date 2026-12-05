@@ -17,8 +17,8 @@ type fileDrag struct{ Path string }
 type tabDrag struct{ Path string }
 
 func (a *App) view(c *ui.Context) {
-	if a.popup != nil {
-		a.popup.seen = false
+	if a.dialogs.popup != nil {
+		a.dialogs.popup.seen = false
 	}
 	a.applyStyle(c)
 	a.flush()
@@ -40,8 +40,8 @@ func (a *App) view(c *ui.Context) {
 	}
 	if !a.menuBlocked() {
 		if a.store != nil && c.Shortcut(ui.Cmd, ui.KeyK) {
-			a.sidebarVisible = true
-			a.focusSearch = true
+			a.nav.visible = true
+			a.nav.searchFocus = true
 		}
 		if c.Shortcut(ui.Cmd, ui.KeyComma) {
 			a.closePopup()
@@ -63,14 +63,14 @@ func (a *App) view(c *ui.Context) {
 		}
 	}
 	if root.Shortcut(ui.Cmd, ui.KeyN) && a.store != nil && !a.busy {
-		a.form = &pathForm{operation: formNote, path: a.activeFolder}
+		a.dialogs.form = &pathForm{operation: formNote, path: a.nav.folder}
 	}
 	if d := a.current(); d != nil && d.Tab.Mode == session.Preview && root.Shortcut(ui.Cmd, ui.KeyF) {
 		a.find()
 	}
 	root.Children(func() {
 		a.toolbar(c)
-		if a.sidebarVisible {
+		if a.nav.visible {
 			a.sidebarSplit(c)
 		} else {
 			a.documentArea(c)
@@ -102,7 +102,7 @@ func (a *App) sidebarSplit(c *ui.Context) {
 	splitTheme.Border = ui.Transparent
 	splitTheme.Accent = ui.Transparent
 	ui.Themed(c, &splitTheme).Background(ui.Transparent).Grow(1).FillWidth().MinHeight(0).Children(func() {
-		ui.Split(c, &a.sidebarWidth, func() {
+		ui.Split(c, &a.nav.width, func() {
 			ui.Themed(c, theme).Background(ui.Transparent).Fill().Children(func() { a.sidebar(c) })
 		}, func() {
 			ui.Themed(c, theme).Background(ui.Transparent).Fill().MinWidth(0).Children(func() { a.documentArea(c) })
@@ -115,13 +115,13 @@ func (a *App) pinned() map[string]bool {
 	if a.store != nil {
 		root = a.store.Root()
 	}
-	if a.pins[root] == nil {
-		a.pins[root] = map[string]bool{}
+	if a.nav.pins[root] == nil {
+		a.nav.pins[root] = map[string]bool{}
 	}
-	return a.pins[root]
+	return a.nav.pins[root]
 }
 func (a *App) matches(n workspace.Entry) bool {
-	q := strings.ToLower(strings.TrimSpace(a.query))
+	q := strings.ToLower(strings.TrimSpace(a.nav.query))
 	if q == "" {
 		return true
 	}
@@ -164,7 +164,7 @@ func (a *App) noteRow(c *ui.Context, n workspace.Entry, pinned bool) ui.Element 
 	row.Tooltip(n.Path).Disabled(a.busy).Drag(fileDrag{n.Path})
 	context := a.pathPopup(c, row, n.Path, false)
 	if row.Clicked() && !context {
-		a.activeFolder = n.Folder
+		a.nav.folder = n.Folder
 		a.navigateNote(n.Path, "", row.ClickModifiers()&(ui.Cmd|ui.Ctrl) != 0)
 	}
 	return row
@@ -181,7 +181,7 @@ func (a *App) dropFolder(row ui.Element, path string, accent ui.Color) {
 func (a *App) documentArea(c *ui.Context) {
 	t := c.Theme()
 	left := float32(10)
-	if a.sidebarVisible {
+	if a.nav.visible {
 		// Put the document border inside the split handle's hit area.
 		left = 0
 	}

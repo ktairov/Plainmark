@@ -67,8 +67,8 @@ func TestNativeMenuMatchesOriginalStructureAndState(t *testing.T) {
 		t.Fatal("shortcuts changed")
 	}
 	a.pinned()["a.md"] = true
-	a.sidebarVisible = false
-	a.appearanceDark = true
+	a.nav.visible = false
+	a.appearance.dark = true
 	a.preferences.Language = "ru"
 	template = a.menuTemplateForPlatform("darwin")
 	for id, label := range map[string]string{"toggle-pin": "Открепить", "toggle-sidebar": "Показать боковую панель", "toggle-color-mode": "Дневной режим", "settings": "Настройки…"} {
@@ -84,7 +84,7 @@ func TestNativeMenuMatchesOriginalStructureAndState(t *testing.T) {
 	if menuByID(template, "next-tab").Disabled || menuByID(template, "encrypt-selection").Disabled {
 		t.Fatal("multi-tab/selection actions remained disabled")
 	}
-	a.settingsOpen = true
+	a.dialogs.settingsOpen = true
 	template = a.menuTemplateForPlatform("darwin")
 	if !menuByID(template, "rename").Disabled || !menuByID(template, "find").Disabled {
 		t.Fatal("document commands remained enabled under a modal")
@@ -115,7 +115,7 @@ func TestSettingsMenuOnEachPlatform(t *testing.T) {
 				t.Fatalf("missing or invalid settings command: count=%d item=%+v", count, settings)
 			}
 			settings.Click(settings, nil)
-			if !a.settingsOpen {
+			if !a.dialogs.settingsOpen {
 				t.Fatal("settings command did not open dialog")
 			}
 			if !menuByID(a.menuTemplateForPlatform(platform), "settings").Disabled {
@@ -130,14 +130,14 @@ func TestSettingsPrimaryCommaShortcut(t *testing.T) {
 	tt := ui.NewTester(a.view, 1220, 820)
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyComma)
-	if !a.settingsOpen {
+	if !a.dialogs.settingsOpen {
 		t.Fatal("platform primary modifier + comma did not open settings")
 	}
 	tt.Key(0, ui.KeyEscape)
-	a.form = &pathForm{operation: formNote}
+	a.dialogs.form = &pathForm{operation: formNote}
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyComma)
-	if a.settingsOpen {
+	if a.dialogs.settingsOpen {
 		t.Fatal("settings shortcut opened over another modal")
 	}
 }
@@ -146,7 +146,7 @@ func TestSidebarSearchShortcutDoesNotEditNote(t *testing.T) {
 	a, _ := workspaceApp(t)
 	d := a.current()
 	d.Tab.Mode = session.Edit
-	a.sidebarVisible = false
+	a.nav.visible = false
 	tt := ui.NewTester(a.view, 1220, 820)
 	tt.Frame()
 	if err := tt.Click("Markdown editor"); err != nil {
@@ -155,17 +155,17 @@ func TestSidebarSearchShortcutDoesNotEditNote(t *testing.T) {
 	source := d.Code.Buffer.String()
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("Second")
-	if !a.sidebarVisible || a.query != "Second" || d.Code.Buffer.String() != source {
+	if !a.nav.visible || a.nav.query != "Second" || d.Code.Buffer.String() != source {
 		t.Fatal("primary+K did not focus sidebar search without editing note")
 	}
 	tt.Key(0, ui.KeyEscape)
-	if a.query != "" {
+	if a.nav.query != "" {
 		t.Fatal("Escape did not clear sidebar query")
 	}
 	d.Tab.Mode = session.Preview
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyF)
-	if !d.FindOpen || a.query != "" {
+	if !d.FindOpen || a.nav.query != "" {
 		t.Fatal("primary+F did not remain note search")
 	}
 }

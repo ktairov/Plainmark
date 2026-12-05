@@ -15,8 +15,8 @@ import (
 func TestSettingsPreviewCancelAndApply(t *testing.T) {
 	a, _ := workspaceApp(t)
 	statePath := filepath.Join(t.TempDir(), "state.json")
-	a.writer = settings.NewWriter(statePath)
-	defer a.writer.Close()
+	a.persist.writer = settings.NewWriter(statePath)
+	defer a.persist.writer.Close()
 	before := a.preferences
 	tt := ui.NewTester(a.view, 1220, 820)
 	tt.Frame()
@@ -33,7 +33,7 @@ func TestSettingsPreviewCancelAndApply(t *testing.T) {
 	if err := tt.Click(a.t("Cancel")); err != nil {
 		t.Fatal(err)
 	}
-	if a.preferences != before || a.settingsOpen {
+	if a.preferences != before || a.dialogs.settingsOpen {
 		t.Fatal("cancel did not restore preferences")
 	}
 	a.openSettings()
@@ -43,10 +43,10 @@ func TestSettingsPreviewCancelAndApply(t *testing.T) {
 	if err := tt.Click(a.t("Apply")); err != nil {
 		t.Fatal(err)
 	}
-	if a.settingsOpen || a.preferences.ReadingFont != "serif" || a.preferences.ColorMode != "light" {
+	if a.dialogs.settingsOpen || a.preferences.ReadingFont != "serif" || a.preferences.ColorMode != "light" {
 		t.Fatal("apply discarded preferences")
 	}
-	if err := a.writer.Close(); err != nil {
+	if err := a.persist.writer.Close(); err != nil {
 		t.Fatal(err)
 	}
 	loaded, err := settings.Load(statePath)
@@ -117,7 +117,7 @@ func TestSettingsControlsAndThemePreview(t *testing.T) {
 	}
 	menuByID(a.menuTemplate(), "settings").Click(nil, nil)
 	tt.Frame()
-	if !a.settingsOpen || a.settingsSection != "appearance" {
+	if !a.dialogs.settingsOpen || a.dialogs.settingsSection != "appearance" {
 		t.Fatal("application menu did not open appearance settings")
 	}
 	click("Night")
@@ -136,13 +136,13 @@ func TestSettingsControlsAndThemePreview(t *testing.T) {
 	tt.Scroll(800, 500, 0, 300)
 	tt.Frame()
 	click("Night theme: Nord")
-	if a.preferences.NightTheme != "nord" || a.settingsPreviewMode != "dark" {
-		t.Fatalf("night palette did not preview: theme=%s preview=%s", a.preferences.NightTheme, a.settingsPreviewMode)
+	if a.preferences.NightTheme != "nord" || a.dialogs.settingsPreviewMode != "dark" {
+		t.Fatalf("night palette did not preview: theme=%s preview=%s", a.preferences.NightTheme, a.dialogs.settingsPreviewMode)
 	}
 	tt.Scroll(800, 350, 0, -400)
 	tt.Frame()
 	click("Day theme: Gruvbox")
-	if a.preferences.DayTheme != "gruvbox" || a.settingsPreviewMode != "light" || a.preferences.ColorMode != "dark" {
+	if a.preferences.DayTheme != "gruvbox" || a.dialogs.settingsPreviewMode != "light" || a.preferences.ColorMode != "dark" {
 		t.Fatal("day palette preview changed chosen color mode")
 	}
 	if dir := os.Getenv("PLAINMARK_SNAPSHOTS"); dir != "" {
@@ -155,7 +155,7 @@ func TestSettingsControlsAndThemePreview(t *testing.T) {
 		t.Fatal("language did not update immediately")
 	}
 	click(a.t("Cancel"))
-	if a.settingsOpen || a.preferences != before || a.settingsPreviewMode != "" {
+	if a.dialogs.settingsOpen || a.preferences != before || a.dialogs.settingsPreviewMode != "" {
 		t.Fatal("cancel did not restore preferences and clear preview")
 	}
 	a.openSettings()
@@ -163,7 +163,7 @@ func TestSettingsControlsAndThemePreview(t *testing.T) {
 	click("Theme")
 	click("Day theme: Nord")
 	click("Apply")
-	if a.settingsOpen || a.preferences.DayTheme != "nord" || a.preferences.ColorMode != before.ColorMode || a.settingsPreviewMode != "" {
+	if a.dialogs.settingsOpen || a.preferences.DayTheme != "nord" || a.preferences.ColorMode != before.ColorMode || a.dialogs.settingsPreviewMode != "" {
 		t.Fatal("apply did not preserve color mode or clear palette preview")
 	}
 }
@@ -182,7 +182,7 @@ func TestToolbarColorIsLocalAndPopupEscapeKeepsSettingsOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !a.appearanceDark || a.preferences.ColorMode != "light" || a.windowColorOverride != "dark" {
+	if !a.appearance.dark || a.preferences.ColorMode != "light" || a.appearance.colorOverride != "dark" {
 		t.Fatal("toolbar changed the configured color mode")
 	}
 	data, err := a.captureState()
@@ -194,7 +194,7 @@ func TestToolbarColorIsLocalAndPopupEscapeKeepsSettingsOpen(t *testing.T) {
 	}
 	a.openSettings()
 	tt.Frame()
-	if a.appearanceDark {
+	if a.appearance.dark {
 		t.Fatal("settings should preview the configured light mode")
 	}
 	if err := tt.Click("Language"); err != nil {
@@ -203,17 +203,17 @@ func TestToolbarColorIsLocalAndPopupEscapeKeepsSettingsOpen(t *testing.T) {
 	if err := tt.Click("System"); err != nil {
 		t.Fatal(err)
 	}
-	if a.popup == nil {
+	if a.dialogs.popup == nil {
 		t.Fatal("language popup did not open")
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if a.popup != nil || !a.settingsOpen {
+	if a.dialogs.popup != nil || !a.dialogs.settingsOpen {
 		t.Fatal("Escape should close the popup first")
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if a.settingsOpen || !a.appearanceDark || a.preferences.ColorMode != "light" {
+	if a.dialogs.settingsOpen || !a.appearance.dark || a.preferences.ColorMode != "light" {
 		t.Fatal("cancelling settings lost the local window theme")
 	}
 	a.openSettings()
@@ -222,7 +222,7 @@ func TestToolbarColorIsLocalAndPopupEscapeKeepsSettingsOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.windowColorOverride != "" || a.appearanceDark {
+	if a.appearance.colorOverride != "" || a.appearance.dark {
 		t.Fatal("applying configured settings did not clear the temporary override")
 	}
 }
@@ -233,36 +233,36 @@ func TestSystemAppearanceResumesAfterLocalToggle(t *testing.T) {
 	tt := ui.NewTester(a.view, 1100, 800)
 	tt.SetDark(false)
 	tt.Frame()
-	if a.appearanceDark {
+	if a.appearance.dark {
 		t.Fatal("automatic mode did not follow system light appearance")
 	}
 	if err := tt.Click("Toggle color mode"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !a.appearanceDark || a.windowColorOverride != "dark" {
+	if !a.appearance.dark || a.appearance.colorOverride != "dark" {
 		t.Fatal("local dark override was not applied")
 	}
 	tt.SetDark(true)
-	if !a.appearanceDark || a.windowColorOverride != "" {
+	if !a.appearance.dark || a.appearance.colorOverride != "" {
 		t.Fatal("system dark event did not resume automatic appearance")
 	}
 	tt.SetDark(false)
-	if a.appearanceDark || a.preferences.ColorMode != "system" {
+	if a.appearance.dark || a.preferences.ColorMode != "system" {
 		t.Fatal("system light event did not update the window")
 	}
 	// Appearance events also arrive while settings preview a different palette.
 	a.toggleColor()
 	a.openSettings()
-	a.settingsPreviewMode = "light"
+	a.dialogs.settingsPreviewMode = "light"
 	tt.Frame()
 	tt.SetDark(true)
-	if a.appearanceDark || a.windowColorOverride != "" {
+	if a.appearance.dark || a.appearance.colorOverride != "" {
 		t.Fatal("system event lost the settings preview or retained the override")
 	}
 	a.closeSettings(false)
 	tt.Frame()
-	if !a.appearanceDark {
+	if !a.appearance.dark {
 		t.Fatal("Cancel did not return to the current system appearance")
 	}
 }
@@ -276,13 +276,13 @@ func TestExplicitAppearanceSurvivesSystemChanges(t *testing.T) {
 			tt.SetDark(false)
 			tt.Frame()
 			tt.SetDark(true)
-			if a.appearanceDark != (mode == "dark") {
+			if a.appearance.dark != (mode == "dark") {
 				t.Fatal("system event replaced an explicit preference")
 			}
 			a.toggleColor()
 			tt.Frame()
 			tt.SetDark(false)
-			if a.appearanceDark != (mode == "light") || a.windowColorOverride == "" || a.preferences.ColorMode != mode {
+			if a.appearance.dark != (mode == "light") || a.appearance.colorOverride == "" || a.preferences.ColorMode != mode {
 				t.Fatal("system event replaced a local override of an explicit preference")
 			}
 		})
@@ -296,25 +296,25 @@ func TestCreatePopupKeyboardAndOutsideDismissal(t *testing.T) {
 	if err := tt.Click("Create"); err != nil {
 		t.Fatal(err)
 	}
-	if a.popup == nil {
+	if a.dialogs.popup == nil {
 		t.Fatal("create popup did not open")
 	}
 	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if a.popup != nil || a.form == nil || a.form.operation != formFolder {
+	if a.dialogs.popup != nil || a.dialogs.form == nil || a.dialogs.form.operation != formFolder {
 		t.Fatal("keyboard did not choose New folder")
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if a.form != nil {
+	if a.dialogs.form != nil {
 		t.Fatal("Escape did not close the styled dialog")
 	}
 	if err := tt.Click("Create"); err != nil {
 		t.Fatal(err)
 	}
 	tt.ClickAt(700, 500)
-	if a.popup != nil {
+	if a.dialogs.popup != nil {
 		t.Fatal("outside click did not dismiss popup")
 	}
 }

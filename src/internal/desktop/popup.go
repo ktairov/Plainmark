@@ -22,15 +22,15 @@ type popupState struct {
 }
 
 func (a *App) closePopup() {
-	if a.popup != nil {
-		a.popupReturnID = a.popup.id
-		a.popup = nil
+	if a.dialogs.popup != nil {
+		a.dialogs.popupReturnID = a.dialogs.popup.id
+		a.dialogs.popup = nil
 	}
 }
 func (a *App) bindPopup(c *ui.Context, anchor ui.Element, id string, items []popupItem, context bool) bool {
-	if a.popupReturnID == id {
+	if a.dialogs.popupReturnID == id {
 		anchor.Focus()
-		a.popupReturnID = ""
+		a.dialogs.popupReturnID = ""
 	}
 	opened := false
 	if context {
@@ -39,7 +39,7 @@ func (a *App) bindPopup(c *ui.Context, anchor ui.Element, id string, items []pop
 		opened = anchor.Clicked() || anchor.Shortcut(0, ui.KeyDown)
 	}
 	if opened && !anchor.IsDisabled() {
-		if !context && a.popup != nil && a.popup.id == id {
+		if !context && a.dialogs.popup != nil && a.dialogs.popup.id == id {
 			a.closePopup()
 			return true
 		}
@@ -51,21 +51,21 @@ func (a *App) bindPopup(c *ui.Context, anchor ui.Element, id string, items []pop
 				x, y = r.X+px, r.Y+py
 			}
 		}
-		a.popup = &popupState{id: id, x: x, y: y, items: items, seen: true, focusFirst: true, inDialog: a.settingsOpen || a.form != nil || a.crypto != nil || a.pending != nil || a.deleting != nil}
+		a.dialogs.popup = &popupState{id: id, x: x, y: y, items: items, seen: true, focusFirst: true, inDialog: a.dialogs.settingsOpen || a.dialogs.form != nil || a.dialogs.crypto != nil || a.dialogs.pending != nil || a.dialogs.deleting != nil}
 	}
-	if a.popup != nil && a.popup.id == id {
-		a.popup.items = items
-		a.popup.seen = true
+	if a.dialogs.popup != nil && a.dialogs.popup.id == id {
+		a.dialogs.popup.items = items
+		a.dialogs.popup.seen = true
 	}
 	return opened
 }
 
 func (a *App) drawPopup(c *ui.Context) {
-	p := a.popup
+	p := a.dialogs.popup
 	if p == nil {
 		return
 	}
-	if !p.seen || a.busy || p.inDialog != (a.settingsOpen || a.form != nil || a.crypto != nil || a.pending != nil || a.deleting != nil) {
+	if !p.seen || a.busy || p.inDialog != (a.dialogs.settingsOpen || a.dialogs.form != nil || a.dialogs.crypto != nil || a.dialogs.pending != nil || a.dialogs.deleting != nil) {
 		a.closePopup()
 		return
 	}

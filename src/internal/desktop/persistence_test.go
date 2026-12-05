@@ -23,12 +23,12 @@ func TestPersistenceRecoversWithoutChangingCapturedState(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(parent, "state.json")
-	a.writer = settings.NewWriter(path)
-	defer a.writer.Close()
+	a.persist.writer = settings.NewWriter(path)
+	defer a.persist.writer.Close()
 	a.preferences.ContentFontSize = 21
 	a.persistState()
 	select {
-	case err := <-a.writer.Results:
+	case err := <-a.persist.writer.Results:
 		if err == nil {
 			t.Fatal("expected the initial write to fail")
 		}
@@ -46,7 +46,7 @@ func TestPersistenceRecoversWithoutChangingCapturedState(t *testing.T) {
 	defer timer.Stop()
 	for {
 		select {
-		case err := <-a.writer.Results:
+		case err := <-a.persist.writer.Results:
 			if err != nil {
 				continue
 			}
@@ -71,11 +71,11 @@ func TestOwnStateRestoresTabsPreferencesAndLayoutWithoutDocumentData(t *testing.
 	a.preferences.ContentFontSize = 21
 	a.pinned()["b.md"] = true
 	open := true
-	a.expanded["folder"] = &open
-	a.sidebarWidth = 355
+	a.nav.expanded["folder"] = &open
+	a.nav.width = 355
 	d.Code.Buffer.Set("private-draft-should-never-be-in-state")
 	d.Unlocked["test-payload"] = "private-unlocked-should-never-be-in-state"
-	a.crypto = &cryptoForm{doc: d, password: "private-password-should-never-be-in-state"}
+	a.dialogs.crypto = &cryptoForm{doc: d, password: "private-password-should-never-be-in-state"}
 	data, err := a.captureState()
 	if err != nil {
 		t.Fatal(err)
@@ -97,7 +97,7 @@ func TestOwnStateRestoresTabsPreferencesAndLayoutWithoutDocumentData(t *testing.
 	if err = b.load(root); err != nil {
 		t.Fatal(err)
 	}
-	if len(b.session.Tabs) != 2 || b.session.Active != "b.md" || b.current().Tab.Mode != session.Split || !b.pinned()["b.md"] || !(*b.expanded["folder"]) || b.preferences.Language != "ru" || b.preferences.ContentFontSize != 21 || b.sidebarWidth != 355 {
+	if len(b.session.Tabs) != 2 || b.session.Active != "b.md" || b.current().Tab.Mode != session.Split || !b.pinned()["b.md"] || !(*b.nav.expanded["folder"]) || b.preferences.Language != "ru" || b.preferences.ContentFontSize != 21 || b.nav.width != 355 {
 		t.Fatal("restoration lost metadata")
 	}
 	if b.current().Code.Buffer.String() != "# Second\nText" || b.current().Tab.Dirty() || len(b.current().Unlocked) != 0 {
@@ -196,13 +196,13 @@ func TestNativeWindowStateUsesOwnStoreAndFlushes(t *testing.T) {
 		t.Fatal("fresh window should use centered defaults")
 	}
 	path := filepath.Join(t.TempDir(), "state.json")
-	a.writer = settings.NewWriter(path)
-	defer a.writer.Close()
+	a.persist.writer = settings.NewWriter(path)
+	defer a.persist.writer.Close()
 	want := mygo.WindowState{X: 0, Y: 0, Width: 1040, Height: 720, Maximized: true}
 	if err = a.SaveWindowStates(map[string]mygo.WindowState{"main": want}); err != nil {
 		t.Fatal(err)
 	}
-	if err = a.writer.Close(); err != nil {
+	if err = a.persist.writer.Close(); err != nil {
 		t.Fatal(err)
 	}
 	b, _ := New()

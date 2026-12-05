@@ -16,17 +16,17 @@ func (a *App) settingsText(key string) string {
 
 func (a *App) closeSettings(apply bool) {
 	if !apply {
-		a.preferences = a.beforePreferences
+		a.preferences = a.dialogs.beforePreferences
 	} else {
 		a.plainStatus("Settings applied")
-		a.windowColorOverride = ""
+		a.appearance.colorOverride = ""
 	}
-	a.settingsPreviewMode = ""
-	a.settingsOpen = false
+	a.dialogs.settingsPreviewMode = ""
+	a.dialogs.settingsOpen = false
 }
 
 func (a *App) preferencesModal(c *ui.Context) {
-	if !a.settingsOpen {
+	if !a.dialogs.settingsOpen {
 		return
 	}
 	w, h := c.Size()
@@ -44,26 +44,26 @@ func (a *App) preferencesModal(c *ui.Context) {
 				ui.Column(c).Width(190).Shrink(0).FillHeight().Padding(14).Gap(5).Background(s.page).BorderWidth(0, 1, 0, 0).BorderColor(s.softBorder).Children(func() {
 					for _, item := range []struct{ id, icon string }{{"appearance", "type"}, {"theme", "palette"}, {"language", "languages"}} {
 						label := a.settingsText("section." + item.id)
-						button := ui.ButtonBase(c).Key("settings-section-"+item.id).Label(label).FillWidth().Height(38).Padding(0, 10).Gap(8).Justify(ui.Start).Radius(7).Selected(a.settingsSection == item.id)
-						if a.settingsSection == item.id {
+						button := ui.ButtonBase(c).Key("settings-section-"+item.id).Label(label).FillWidth().Height(38).Padding(0, 10).Gap(8).Justify(ui.Start).Radius(7).Selected(a.dialogs.settingsSection == item.id)
+						if a.dialogs.settingsSection == item.id {
 							button.Background(s.accentSoft).TextColor(s.accent)
 						} else if button.Hovered() {
 							button.Background(s.hover)
 						}
 						button.Children(func() { ui.Icon(c, icons.Get(item.icon)).Size(17, 17); ui.Text(c, label).FontSize(13) })
 						if button.Clicked() {
-							a.settingsSection = item.id
+							a.dialogs.settingsSection = item.id
 						}
 					}
 				})
-				c.Key("settings-content-" + a.settingsSection)
+				c.Key("settings-content-" + a.dialogs.settingsSection)
 				ui.Scroll(c).Grow(1).MinWidth(0).FillHeight().Children(func() {
 					ui.Column(c).FillWidth().Padding(24, 28, 32, 28).Gap(18).Children(func() {
 						ui.Column(c).FillWidth().Gap(6).Padding(0, 0, 16, 0).BorderWidth(0, 0, 1, 0).BorderColor(s.softBorder).Children(func() {
-							ui.Text(c, a.settingsText("section."+a.settingsSection)).FontSize(18.5).Bold()
-							ui.Text(c, a.settingsText(a.settingsSection+".description")).FontSize(13).LineHeight(1.45).TextColor(s.muted)
+							ui.Text(c, a.settingsText("section."+a.dialogs.settingsSection)).FontSize(18.5).Bold()
+							ui.Text(c, a.settingsText(a.dialogs.settingsSection+".description")).FontSize(13).LineHeight(1.45).TextColor(s.muted)
 						})
-						switch a.settingsSection {
+						switch a.dialogs.settingsSection {
 						case "theme":
 							a.themeSettings(c, false)
 							a.themeSettings(c, true)
@@ -79,7 +79,7 @@ func (a *App) preferencesModal(c *ui.Context) {
 			ui.Row(c).FillWidth().Height(64).Shrink(0).Padding(0, 20).Gap(8).AlignItems(ui.Center).BorderWidth(1, 0, 0, 0).BorderColor(s.softBorder).Children(func() {
 				if a.actionButton(c, "Reset defaults", "reset-settings", "").Clicked() {
 					a.preferences = settings.Defaults()
-					a.settingsPreviewMode = ""
+					a.dialogs.settingsPreviewMode = ""
 				}
 				ui.Box(c).Grow(1)
 				if a.actionButton(c, "Apply", "apply-settings", "primary").Clicked() {
@@ -112,7 +112,7 @@ func (a *App) appearanceSettings(c *ui.Context) {
 				b.Children(func() { ui.Text(c, option.label).SingleLine() })
 				if b.Clicked() {
 					a.preferences.ColorMode = option.id
-					a.settingsPreviewMode = ""
+					a.dialogs.settingsPreviewMode = ""
 				}
 			}
 		})
@@ -203,7 +203,7 @@ func (a *App) themeSettings(c *ui.Context, dark bool) {
 				})
 				if button.Clicked() {
 					*value = id
-					a.settingsPreviewMode = mode
+					a.dialogs.settingsPreviewMode = mode
 				}
 			}
 		})

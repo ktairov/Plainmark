@@ -91,7 +91,7 @@ func TestPreviewTableRefitsForWindowAndSplit(t *testing.T) {
 	a.setDocument("table.md", []byte(tableExample))
 	d := a.current()
 	d.Tab.Mode = session.Preview
-	a.sidebarVisible = false
+	a.nav.visible = false
 	a.preferences.ContentFontSize = 20
 	tt := ui.NewTester(a.view, 1220, 850)
 	check := func() {

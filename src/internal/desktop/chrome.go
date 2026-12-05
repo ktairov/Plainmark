@@ -34,11 +34,11 @@ func (a *App) toolbar(c *ui.Context) {
 	}
 	ui.Row(c).AlignItems(ui.Center).Children(func() {
 		sidebarIcon := "panel-left-open"
-		if a.sidebarVisible {
+		if a.nav.visible {
 			sidebarIcon = "panel-left-close"
 		}
 		if a.windowButton(c, sidebarIcon, "Toggle sidebar", "toggle-sidebar").Clicked() {
-			a.sidebarVisible = !a.sidebarVisible
+			a.nav.visible = !a.nav.visible
 		}
 		label := a.t("Open folder")
 		if a.store != nil {
@@ -53,10 +53,10 @@ func (a *App) toolbar(c *ui.Context) {
 			ui.Icon(c, icons.Get("chevron-down")).Size(13, 13).TextColor(t.TextMuted)
 		})
 		var folders []popupItem
-		if len(a.recent) == 0 {
+		if len(a.nav.recent) == 0 {
 			folders = append(folders, popupItem{label: a.menuText("noRecentFolders"), disabled: true})
 		}
-		for _, path := range a.recent {
+		for _, path := range a.nav.recent {
 			folders = append(folders, popupItem{label: folderMenuPath(path), icon: "folder-open", disabled: a.busy, action: func() { a.switchTo(path) }})
 		}
 		folders = append(folders, popupItem{separator: true}, popupItem{label: a.t("Open folder"), icon: "folder-open", disabled: a.busy, action: a.chooseFolder})
@@ -64,8 +64,8 @@ func (a *App) toolbar(c *ui.Context) {
 		a.bindPopup(c, folder, "workspace-menu", folders, false)
 		create := a.windowButton(c, "plus", "Create", "create").Role(ui.RoleMenuButton).Disabled(a.busy || a.store == nil)
 		a.bindPopup(c, create, "create-menu", []popupItem{
-			{label: a.contextText("newNote"), icon: "file-plus-2", action: func() { a.form = &pathForm{operation: formNote, path: a.activeFolder} }},
-			{label: a.contextText("newFolder"), icon: "folder-plus", action: func() { a.form = &pathForm{operation: formFolder, path: a.activeFolder} }},
+			{label: a.contextText("newNote"), icon: "file-plus-2", action: func() { a.dialogs.form = &pathForm{operation: formNote, path: a.nav.folder} }},
+			{label: a.contextText("newFolder"), icon: "folder-plus", action: func() { a.dialogs.form = &pathForm{operation: formFolder, path: a.nav.folder} }},
 		}, false)
 
 		d := a.current()

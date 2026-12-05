@@ -50,13 +50,13 @@ func (a *App) menuSigFor() menuSignature {
 		hasStore:         a.store != nil,
 		tabCount:         len(a.session.Tabs),
 		mode:             session.Preview,
-		sidebarVisible:   a.sidebarVisible,
-		recent:           strings.Join(a.recent, "\x00"),
-		pending:          a.pending != nil,
-		form:             a.form != nil,
-		modalOpen:        a.deleting != nil || a.crypto != nil || a.settingsOpen,
-		cryptoOrSettings: a.crypto != nil || a.settingsOpen,
-		dark:             a.appearanceDark,
+		sidebarVisible:   a.nav.visible,
+		recent:           strings.Join(a.nav.recent, "\x00"),
+		pending:          a.dialogs.pending != nil,
+		form:             a.dialogs.form != nil,
+		modalOpen:        a.dialogs.deleting != nil || a.dialogs.crypto != nil || a.dialogs.settingsOpen,
+		cryptoOrSettings: a.dialogs.crypto != nil || a.dialogs.settingsOpen,
+		dark:             a.appearance.dark,
 		language:         a.language(),
 		colorMode:        a.preferences.ColorMode,
 	}
@@ -93,7 +93,7 @@ func (a *App) contextText(key string) string {
 	return locales.Catalog.Format(a.language(), "context."+key, nil)
 }
 func (a *App) menuBlocked() bool {
-	return a.busy || a.pending != nil || a.form != nil || a.deleting != nil || a.crypto != nil || a.settingsOpen
+	return a.busy || a.dialogs.pending != nil || a.dialogs.form != nil || a.dialogs.deleting != nil || a.dialogs.crypto != nil || a.dialogs.settingsOpen
 }
 func (a *App) menuTemplate() []*mygo.MenuItem {
 	return a.menuTemplateForPlatform(runtime.GOOS)
@@ -116,10 +116,10 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 		}}
 	}
 	newForm := func(op formOperation) func() {
-		return func() { a.form = &pathForm{operation: op, path: a.activeFolder} }
+		return func() { a.dialogs.form = &pathForm{operation: op, path: a.nav.folder} }
 	}
 	recent := []*mygo.MenuItem{}
-	for _, path := range a.recent {
+	for _, path := range a.nav.recent {
 		target := path
 		entry := item("recent-folder:"+path, "recentFolders", "", blocked, func() { a.switchTo(target) })
 		entry.Label = folderMenuPath(path)
@@ -148,7 +148,7 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 		{Role: mygo.RoleUndo}, {Role: mygo.RoleRedo}, mygo.Separator(),
 		{Role: mygo.RoleCut}, {Role: mygo.RoleCopy}, {Role: mygo.RolePaste}, {Role: mygo.RoleSelectAll}, mygo.Separator(),
 		item("find", "find", "CmdOrCtrl+F", blocked || !hasNote, a.find),
-		item("search-notes", "searchNotes", "CmdOrCtrl+K", blocked || a.store == nil, func() { a.sidebarVisible = true; a.focusSearch = true }),
+		item("search-notes", "searchNotes", "CmdOrCtrl+K", blocked || a.store == nil, func() { a.nav.visible = true; a.nav.searchFocus = true }),
 	}
 	view := []*mygo.MenuItem{}
 	for _, choice := range viewModes {
@@ -162,14 +162,14 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 		view = append(view, entry)
 	}
 	sidebarKey, colorKey := "showSidebar", "nightMode"
-	if a.sidebarVisible {
+	if a.nav.visible {
 		sidebarKey = "hideSidebar"
 	}
-	if a.appearanceDark {
+	if a.appearance.dark {
 		colorKey = "dayMode"
 	}
 	view = append(view, mygo.Separator(),
-		item("toggle-sidebar", sidebarKey, "CmdOrCtrl+B", blocked, func() { a.sidebarVisible = !a.sidebarVisible }),
+		item("toggle-sidebar", sidebarKey, "CmdOrCtrl+B", blocked, func() { a.nav.visible = !a.nav.visible }),
 		item("refresh", "refresh", "CmdOrCtrl+R", blocked || a.store == nil, a.refresh),
 		item("toggle-color-mode", colorKey, "", blocked, a.toggleColor),
 		mygo.Separator(), &mygo.MenuItem{Role: mygo.RoleToggleFullScreen},
@@ -194,8 +194,8 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 		item("copy-relative-path", "copyRelativePath", "", blocked || !hasNote, func() { mygo.Clipboard.WriteText(path) }),
 		item("reveal-note", "reveal", "", blocked || !hasNote, func() { a.pathAction(path, true) }),
 		mygo.Separator(),
-		item("rename", "rename", "", blocked || !hasNote, func() { a.form = &pathForm{operation: formRename, path: path, value: filepath.Base(path)} }),
-		item("move", "move", "", blocked || !hasNote, func() { a.form = &pathForm{operation: formMove, path: path} }),
+		item("rename", "rename", "", blocked || !hasNote, func() { a.dialogs.form = &pathForm{operation: formRename, path: path, value: filepath.Base(path)} }),
+		item("move", "move", "", blocked || !hasNote, func() { a.dialogs.form = &pathForm{operation: formMove, path: path} }),
 		mygo.Separator(),
 		item("delete", "delete", "", blocked || !hasNote, func() { a.askDelete(path) }),
 	}

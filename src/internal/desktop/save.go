@@ -53,7 +53,7 @@ func (a *App) saveDocument(d *Document, force bool, done func(error)) {
 					entry.Headings = saved.Headings
 					entry.ModifiedMS = saved.Revision.ModifiedMS
 					entry.Size = saved.Size
-					a.sidebarRevision++
+					a.nav.revision++
 				}
 			}
 			if d.Code.Buffer.String() == session.Normalize(submitted) {
@@ -70,7 +70,7 @@ func (a *App) saveGuard(p *pendingAction) {
 	a.flush()
 	dirty := a.session.Dirty(p.paths)
 	if len(dirty) == 0 {
-		a.pending = nil
+		a.dialogs.pending = nil
 		p.action()
 		return
 	}
@@ -79,7 +79,7 @@ func (a *App) saveGuard(p *pendingAction) {
 		if err == nil {
 			a.saveGuard(p)
 		} else {
-			a.pending = nil
+			a.dialogs.pending = nil
 		}
 	})
 }

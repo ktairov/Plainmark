@@ -13,47 +13,47 @@ func (a *App) language() string {
 	if a.preferences.Language != "system" {
 		return a.preferences.Language
 	}
-	return a.resolvedLanguage
+	return a.appearance.language
 }
 func (a *App) t(text string, args ...string) string { return locales.Text(a.language(), text, args...) }
 func (a *App) applyStyle(c *ui.Context) {
-	a.resolvedLanguage = c.Locale()
+	a.appearance.language = c.Locale()
 	// Read the system theme before replacing the context's palette. A toolbar
 	// override lasts until the next system appearance change in automatic mode.
 	systemDark := c.Theme().Dark
-	if a.systemDarkKnown && a.systemDark != systemDark && a.preferences.ColorMode == "system" {
-		a.windowColorOverride = ""
+	if a.appearance.systemDarkKnown && a.appearance.systemDark != systemDark && a.preferences.ColorMode == "system" {
+		a.appearance.colorOverride = ""
 	}
-	a.systemDark, a.systemDarkKnown = systemDark, true
+	a.appearance.systemDark, a.appearance.systemDarkKnown = systemDark, true
 	colorMode := a.preferences.ColorMode
-	if !a.settingsOpen && a.windowColorOverride != "" {
-		colorMode = a.windowColorOverride
+	if !a.dialogs.settingsOpen && a.appearance.colorOverride != "" {
+		colorMode = a.appearance.colorOverride
 	}
-	if a.settingsOpen && a.settingsPreviewMode != "" {
-		colorMode = a.settingsPreviewMode
+	if a.dialogs.settingsOpen && a.dialogs.settingsPreviewMode != "" {
+		colorMode = a.dialogs.settingsPreviewMode
 	}
 	if a.win != nil {
-		if a.nativeLocale != a.preferences.Language {
+		if a.appearance.nativeLocale != a.preferences.Language {
 			tag := a.preferences.Language
 			if tag == "system" {
 				tag = ""
 			}
 			mygo.App.SetLocale(tag)
-			a.nativeLocale = a.preferences.Language
+			a.appearance.nativeLocale = a.preferences.Language
 		}
 	}
 	preview := a.preferences
 	preview.ColorMode = colorMode
 	dark := preview.Dark(systemDark)
-	if a.win != nil && (!a.nativeButtonsKnown || a.appearanceDark != dark) {
+	if a.win != nil && (!a.appearance.nativeButtonsKnown || a.appearance.dark != dark) {
 		source := mygo.ThemeLight
 		if dark {
 			source = mygo.ThemeDark
 		}
 		a.win.SetWindowButtonsTheme(source)
-		a.nativeButtonsKnown = true
+		a.appearance.nativeButtonsKnown = true
 	}
-	a.appearanceDark = dark
+	a.appearance.dark = dark
 	t := ui.LightTheme()
 	if dark {
 		t = ui.DarkTheme()
@@ -90,19 +90,19 @@ func (a *App) palette(dark bool) settings.Palette {
 }
 
 func (a *App) openSettings() {
-	if a.busy || a.settingsOpen {
+	if a.busy || a.dialogs.settingsOpen {
 		return
 	}
-	a.settingsSection = "appearance"
-	a.settingsPreviewMode = ""
-	a.beforePreferences = a.preferences
-	a.settingsOpen = true
+	a.dialogs.settingsSection = "appearance"
+	a.dialogs.settingsPreviewMode = ""
+	a.dialogs.beforePreferences = a.preferences
+	a.dialogs.settingsOpen = true
 }
 func (a *App) toggleColor() {
-	if a.appearanceDark {
-		a.windowColorOverride = "light"
+	if a.appearance.dark {
+		a.appearance.colorOverride = "light"
 	} else {
-		a.windowColorOverride = "dark"
+		a.appearance.colorOverride = "dark"
 	}
 }
 

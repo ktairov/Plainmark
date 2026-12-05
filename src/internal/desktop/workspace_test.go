@@ -87,7 +87,7 @@ func TestSidebarClickReplacesAndCommandClickAddsTab(t *testing.T) {
 	}
 	draft := a.current()
 	draft.Code.Buffer.Edit(editor.Edit{Start: 0, End: draft.Code.Buffer.Len(), Text: "Unsaved draft"})
-	a.query = "Child"
+	a.nav.query = "Child"
 	tt.Frame()
 	if err := tt.Click("Child"); err != nil {
 		t.Fatal(err)
@@ -143,13 +143,13 @@ func TestGuardCancelDiscardAndSaveAll(t *testing.T) {
 	tt.Frame()
 	a.closeTabs([]string{"a.md"})
 	tt.Frame()
-	if a.pending == nil {
+	if a.dialogs.pending == nil {
 		t.Fatal("dirty close did not ask")
 	}
 	if err := tt.Click("Cancel"); err != nil {
 		t.Fatal(err)
 	}
-	if a.pending != nil || a.session.Find("a.md") == nil {
+	if a.dialogs.pending != nil || a.session.Find("a.md") == nil {
 		t.Fatal("cancel closed tab")
 	}
 	a.closeTabs([]string{"a.md"})
@@ -157,7 +157,7 @@ func TestGuardCancelDiscardAndSaveAll(t *testing.T) {
 	if err := tt.Click("Save all"); err != nil {
 		t.Fatal(err)
 	}
-	if a.session.Find("a.md") != nil || a.pending != nil {
+	if a.session.Find("a.md") != nil || a.dialogs.pending != nil {
 		t.Fatal("save-and-close did not finish")
 	}
 	data, err := os.ReadFile(filepath.Join(root, "a.md"))
@@ -186,10 +186,10 @@ func TestRenameRemapsDraftAndPinnedPaths(t *testing.T) {
 	d.Code.Buffer.Set("# Unsaved child")
 	a.pinned()["folder/child.md"] = true
 	open := true
-	a.expanded["folder"] = &open
-	a.activeFolder = "folder"
+	a.nav.expanded["folder"] = &open
+	a.nav.folder = "folder"
 	a.operation("folder", false, func(w *workspace.Workspace) (workspace.Result, error) { return w.Rename("folder", "renamed") })
-	if a.current() != d || d.Tab.Note.Path != "renamed/child.md" || d.Code.Buffer.String() != "# Unsaved child" || !a.pinned()["renamed/child.md"] || a.activeFolder != "renamed" {
+	if a.current() != d || d.Tab.Note.Path != "renamed/child.md" || d.Code.Buffer.String() != "# Unsaved child" || !a.pinned()["renamed/child.md"] || a.nav.folder != "renamed" {
 		t.Fatal("rename lost draft or paths")
 	}
 	a.save()
@@ -234,11 +234,11 @@ func TestWorkspaceSwitchProtectsDrafts(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.switchTo(other)
-	if a.pending == nil || a.store.Root() != original {
+	if a.dialogs.pending == nil || a.store.Root() != original {
 		t.Fatal("switch did not protect drafts")
 	}
-	p := a.pending
-	a.pending = nil
+	p := a.dialogs.pending
+	a.dialogs.pending = nil
 	p.action()
 	if a.store.Root() == original || a.session.Find("other.md") == nil {
 		t.Fatal("confirmed switch failed")
@@ -246,20 +246,20 @@ func TestWorkspaceSwitchProtectsDrafts(t *testing.T) {
 }
 func TestFormCreatesAndTrashProtectsDraft(t *testing.T) {
 	a, _ := workspaceApp(t)
-	a.form = &pathForm{operation: formNote, path: "folder", value: "new"}
+	a.dialogs.form = &pathForm{operation: formNote, path: "folder", value: "new"}
 	a.submitForm()
 	if a.current().Tab.Note.Path != "folder/new.md" {
 		t.Fatal("new note did not open")
 	}
 	a.current().Code.Buffer.Set("draft")
 	a.askDelete("folder/new.md")
-	if a.pending == nil {
+	if a.dialogs.pending == nil {
 		t.Fatal("delete did not guard draft")
 	}
-	p := a.pending
-	a.pending = nil
+	p := a.dialogs.pending
+	a.dialogs.pending = nil
 	p.action()
-	if a.deleting == nil {
+	if a.dialogs.deleting == nil {
 		t.Fatal("trash info missing")
 	}
 	a.trash = func(path string) error { return os.Rename(path, filepath.Join(t.TempDir(), "trashed.md")) }
@@ -435,7 +435,7 @@ func TestObsoleteReadCannotReplaceNewWorkspace(t *testing.T) {
 func TestFileDragMovesAndTabDragReorders(t *testing.T) {
 	a, _ := workspaceApp(t)
 	open := true
-	a.expanded["folder"] = &open
+	a.nav.expanded["folder"] = &open
 	if _, err := a.store.CreateFolder("", "destination"); err != nil {
 		t.Fatal(err)
 	}

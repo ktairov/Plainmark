@@ -60,21 +60,21 @@ func (a *App) applyWorkspace(loaded loadedWorkspace) {
 	a.snapshot = s
 	a.session = session.Session{}
 	a.docs = map[*session.Tab]*Document{}
-	a.activeFolder = ""
-	a.query = ""
-	a.expanded = map[string]*bool{}
-	a.sidebarCollapsed = false
-	a.sidebarSelection = ""
-	if a.pins[w.Root()] == nil {
-		a.pins[w.Root()] = map[string]bool{}
+	a.nav.folder = ""
+	a.nav.query = ""
+	a.nav.expanded = map[string]*bool{}
+	a.nav.collapsed = false
+	a.nav.selection = ""
+	if a.nav.pins[w.Root()] == nil {
+		a.nav.pins[w.Root()] = map[string]bool{}
 	}
 	recent := []string{w.Root()}
-	for _, p := range a.recent {
+	for _, p := range a.nav.recent {
 		if p != w.Root() && len(recent) < 5 {
 			recent = append(recent, p)
 		}
 	}
-	a.recent = recent
+	a.nav.recent = recent
 	a.restoreRoot(loaded)
 	a.openedStatus(w.Root())
 }

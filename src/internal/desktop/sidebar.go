@@ -69,14 +69,14 @@ func copyExpanded(dst map[string]bool, src map[string]*bool) map[string]bool {
 // state. A Scan always replaces the snapshot slices, so their unchanged
 // backing-array identity means unchanged content.
 func (c *sidebarCache) valid(app *App, pins map[string]bool) bool {
-	return c.ready && c.rootCollapsed == app.sidebarCollapsed && c.store == app.store &&
-		c.revision == app.sidebarRevision && c.query == app.query &&
+	return c.ready && c.rootCollapsed == app.nav.collapsed && c.store == app.store &&
+		c.revision == app.nav.revision && c.query == app.nav.query &&
 		sameSlice(c.notes, app.snapshot.Notes) && sameSlice(c.folders, app.snapshot.Folders) &&
-		maps.Equal(c.pinned, pins) && sameExpanded(app.expanded, c.expanded)
+		maps.Equal(c.pinned, pins) && sameExpanded(app.nav.expanded, c.expanded)
 }
 
 func (a *App) sidebarRows() []sidebarRow {
-	cache := &a.sidebarCache
+	cache := &a.nav.cache
 	if a.store == nil {
 		*cache = sidebarCache{}
 		return nil
@@ -89,12 +89,12 @@ func (a *App) sidebarRows() []sidebarRow {
 		*cache = sidebarCache{}
 	}
 	cache.rows = a.buildSidebarRows()
-	cache.rootCollapsed = a.sidebarCollapsed
-	cache.ready, cache.store, cache.revision, cache.query = true, a.store, a.sidebarRevision, a.query
+	cache.rootCollapsed = a.nav.collapsed
+	cache.ready, cache.store, cache.revision, cache.query = true, a.store, a.nav.revision, a.nav.query
 	cache.notes, cache.folders = a.snapshot.Notes, a.snapshot.Folders
 	cache.pinned = maps.Clone(pins)
 	// Building rows initializes missing closed folders; capture that final state.
-	cache.expanded = copyExpanded(cache.expanded, a.expanded)
+	cache.expanded = copyExpanded(cache.expanded, a.nav.expanded)
 	return cache.rows
 }
 
@@ -108,7 +108,7 @@ func (a *App) buildSidebarRows() []sidebarRow {
 	notes := make(map[string][]*workspace.Entry)
 	visible := make(map[string]bool)
 	var pinned []*workspace.Entry
-	filtered := strings.TrimSpace(a.query) != ""
+	filtered := strings.TrimSpace(a.nav.query) != ""
 	for i := range a.snapshot.Folders {
 		f := &a.snapshot.Folders[i]
 		folders[workspace.Parent(f.Path)] = append(folders[workspace.Parent(f.Path)], f)
@@ -136,7 +136,7 @@ func (a *App) buildSidebarRows() []sidebarRow {
 		}
 	}
 	rows = append(rows, sidebarRow{key: "workspace-root", depth: -1})
-	if a.sidebarCollapsed && !filtered {
+	if a.nav.collapsed && !filtered {
 		return rows
 	}
 	var walk func(string, int)
@@ -146,11 +146,11 @@ func (a *App) buildSidebarRows() []sidebarRow {
 				continue
 			}
 			rows = append(rows, sidebarRow{key: "folder:" + f.Path, folder: f, depth: depth, hasChildren: len(folders[f.Path])+len(notes[f.Path]) > 0})
-			open := a.expanded[f.Path]
+			open := a.nav.expanded[f.Path]
 			if open == nil {
 				value := false
 				open = &value
-				a.expanded[f.Path] = open
+				a.nav.expanded[f.Path] = open
 			}
 			if filtered || *open {
 				walk(f.Path, depth+1)
@@ -168,17 +168,17 @@ func (a *App) buildSidebarRows() []sidebarRow {
 // collapse on every frame. Pinned notes remain in their separate top section.
 func (a *App) revealSidebarSelection() {
 	path := a.session.Active
-	if path == a.sidebarSelection {
+	if path == a.nav.selection {
 		return
 	}
-	a.sidebarSelection = path
+	a.nav.selection = path
 	if path == "" || a.pinned()[path] {
 		return
 	}
-	a.sidebarCollapsed = false
+	a.nav.collapsed = false
 	for folder := workspace.Parent(path); folder != ""; folder = workspace.Parent(folder) {
 		open := true
-		a.expanded[folder] = &open
+		a.nav.expanded[folder] = &open
 	}
 }
 
@@ -240,17 +240,17 @@ func (a *App) sidebarSearch(c *ui.Context) {
 			Radius(8).Border(1, t.Border).Background(t.Surface).Children(func() {
 			ui.Icon(c, icons.Get("search")).Size(17, 17).TextColor(muted)
 			c.Key("note-search")
-			input := ui.TextInputBase(c, &a.query).Placeholder(a.t("Search notes")).Label(a.t("Search notes")).
+			input := ui.TextInputBase(c, &a.nav.query).Placeholder(a.t("Search notes")).Label(a.t("Search notes")).
 				FontSize(14).TextColor(t.Text).PlaceholderColor(muted).Grow(1).MinWidth(0)
-			if a.focusSearch {
+			if a.nav.searchFocus {
 				input.Focus()
-				a.focusSearch = false
+				a.nav.searchFocus = false
 			}
-			if input.Shortcut(0, ui.KeyEscape) && a.query != "" {
-				a.query = ""
+			if input.Shortcut(0, ui.KeyEscape) && a.nav.query != "" {
+				a.nav.query = ""
 				c.Invalidate()
 			}
-			if a.query == "" {
+			if a.nav.query == "" {
 				shortcut := "Ctrl K"
 				if runtime.GOOS == "darwin" {
 					shortcut = "⌘ K"
@@ -264,7 +264,7 @@ func (a *App) sidebarSearch(c *ui.Context) {
 				}
 				clear.Children(func() { ui.Icon(c, icons.Get("x")).Size(17, 17).TextColor(t.Text) })
 				if clear.Clicked() {
-					a.query = ""
+					a.nav.query = ""
 					input.Focus()
 				}
 			}
@@ -277,11 +277,11 @@ func (a *App) sidebarRow(c *ui.Context, item sidebarRow) ui.Element {
 		return a.noteRow(c, *item.note, item.pinned)
 	}
 	if item.folder == nil {
-		open := !a.sidebarCollapsed || strings.TrimSpace(a.query) != ""
+		open := !a.nav.collapsed || strings.TrimSpace(a.nav.query) != ""
 		row := ui.ButtonBase(c).Key("workspace-root").Label(filepath.Base(a.store.Root())).Role(ui.RoleTreeItem).Expanded(open).
 			FillWidth().Height(36).Padding(0, 9).Gap(6).Radius(7).Justify(ui.Start).AlignItems(ui.Center)
 		ink := a.visual(c).muted
-		if a.activeFolder == "" || row.Hovered() {
+		if a.nav.folder == "" || row.Hovered() {
 			ink = c.Theme().Text
 			row.Background(ui.Hex(a.palette(c.Theme().Dark).AccentSoft))
 		}
@@ -296,9 +296,9 @@ func (a *App) sidebarRow(c *ui.Context, item sidebarRow) ui.Element {
 		})
 		context := a.pathPopup(c, row, "", true)
 		if row.Clicked() && !context {
-			a.activeFolder = ""
-			if strings.TrimSpace(a.query) == "" {
-				a.sidebarCollapsed = !a.sidebarCollapsed
+			a.nav.folder = ""
+			if strings.TrimSpace(a.nav.query) == "" {
+				a.nav.collapsed = !a.nav.collapsed
 			}
 			c.Invalidate()
 		}
@@ -306,15 +306,15 @@ func (a *App) sidebarRow(c *ui.Context, item sidebarRow) ui.Element {
 		return row
 	}
 	f := item.folder
-	open := a.expanded[f.Path]
-	filtered := strings.TrimSpace(a.query) != ""
+	open := a.nav.expanded[f.Path]
+	filtered := strings.TrimSpace(a.nav.query) != ""
 	expanded := *open || filtered
 	row := ui.ButtonBase(c).Key(item.key).Role(ui.RoleTreeItem).Label(f.Name).FillWidth().Height(36).Padding(0, 8, 0, 2).Gap(6).Justify(ui.Start).AlignItems(ui.Center).Radius(7).TextColor(c.Theme().TextMuted).Disabled(a.busy).Drag(fileDrag{f.Path})
 	if item.hasChildren {
 		row.Expanded(expanded)
 	}
 	ink := a.visual(c).muted
-	if a.activeFolder == f.Path || row.Hovered() {
+	if a.nav.folder == f.Path || row.Hovered() {
 		ink = c.Theme().Text
 	}
 	row.TextColor(ink)
@@ -341,12 +341,12 @@ func (a *App) sidebarRow(c *ui.Context, item sidebarRow) ui.Element {
 		ui.Icon(c, icons.Get("folder")).Size(size, size)
 		ui.Text(c, f.Name).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
 	})
-	if a.activeFolder == f.Path || row.Hovered() {
+	if a.nav.folder == f.Path || row.Hovered() {
 		row.Background(ui.Hex(a.palette(c.Theme().Dark).AccentSoft))
 	}
 	context := a.pathPopup(c, row, f.Path, true)
 	if row.Clicked() && !context {
-		a.activeFolder = f.Path
+		a.nav.folder = f.Path
 		c.Invalidate()
 	}
 	a.dropFolder(row, f.Path, c.Theme().Accent)
@@ -354,9 +354,9 @@ func (a *App) sidebarRow(c *ui.Context, item sidebarRow) ui.Element {
 }
 
 func (a *App) sidebarKeys(c *ui.Context, row ui.Element, rows []sidebarRow, index int, state *ui.ListState) {
-	if a.sidebarFocus == rows[index].key {
+	if a.nav.focus == rows[index].key {
 		row.Focus()
-		a.sidebarFocus = ""
+		a.nav.focus = ""
 	}
 	next := index
 	switch {
@@ -365,23 +365,23 @@ func (a *App) sidebarKeys(c *ui.Context, row ui.Element, rows []sidebarRow, inde
 	case row.Shortcut(0, ui.KeyUp):
 		next--
 	case row.Shortcut(0, ui.KeyRight):
-		if rows[index].key == "workspace-root" && a.sidebarCollapsed {
-			a.sidebarCollapsed = false
+		if rows[index].key == "workspace-root" && a.nav.collapsed {
+			a.nav.collapsed = false
 			c.Invalidate()
 		} else if f := rows[index].folder; f != nil {
-			if !*a.expanded[f.Path] && strings.TrimSpace(a.query) == "" {
-				*a.expanded[f.Path] = true
+			if !*a.nav.expanded[f.Path] && strings.TrimSpace(a.nav.query) == "" {
+				*a.nav.expanded[f.Path] = true
 				c.Invalidate()
 			} else if index+1 < len(rows) && rows[index+1].depth > rows[index].depth {
 				next++
 			}
 		}
 	case row.Shortcut(0, ui.KeyLeft):
-		if rows[index].key == "workspace-root" && strings.TrimSpace(a.query) == "" {
-			a.sidebarCollapsed = true
+		if rows[index].key == "workspace-root" && strings.TrimSpace(a.nav.query) == "" {
+			a.nav.collapsed = true
 			c.Invalidate()
-		} else if f := rows[index].folder; f != nil && *a.expanded[f.Path] && strings.TrimSpace(a.query) == "" {
-			*a.expanded[f.Path] = false
+		} else if f := rows[index].folder; f != nil && *a.nav.expanded[f.Path] && strings.TrimSpace(a.nav.query) == "" {
+			*a.nav.expanded[f.Path] = false
 			c.Invalidate()
 		} else {
 			for i := index - 1; i >= 0; i-- {
@@ -403,7 +403,7 @@ func (a *App) sidebarKeys(c *ui.Context, row ui.Element, rows []sidebarRow, inde
 		next += direction
 	}
 	if next >= 0 && next < len(rows) {
-		a.sidebarFocus = rows[next].key
+		a.nav.focus = rows[next].key
 		state.ScrollIntoView(next)
 		c.Invalidate()
 	}

@@ -88,16 +88,16 @@ func TestSidebarModelCacheTracksDependencies(t *testing.T) {
 		previous = next
 		return next
 	}
-	checkRebuilt(func() { a.query = "Child" })
-	checkRebuilt(func() { a.query = "" })
+	checkRebuilt(func() { a.nav.query = "Child" })
+	checkRebuilt(func() { a.nav.query = "" })
 	rows := checkRebuilt(func() { a.pinned()["a.md"] = true })
 	if rows[1].key != "pinned:a.md" {
 		t.Fatal("pin was not moved into pinned section")
 	}
-	checkRebuilt(func() { *a.expanded["folder"] = true })
+	checkRebuilt(func() { *a.nav.expanded["folder"] = true })
 	checkRebuilt(func() { a.snapshot.Notes = append([]workspace.Entry(nil), a.snapshot.Notes...) })
 	checkRebuilt(func() { a.snapshot.Folders = append([]workspace.Folder(nil), a.snapshot.Folders...) })
-	checkRebuilt(func() { a.sidebarRevision++ })
+	checkRebuilt(func() { a.nav.revision++ })
 	if allocations := testing.AllocsPerRun(100, func() { a.sidebarRows() }); allocations != 0 {
 		t.Fatalf("settled rebuilt model allocates: %.0f", allocations)
 	}
@@ -105,7 +105,7 @@ func TestSidebarModelCacheTracksDependencies(t *testing.T) {
 
 func TestSavingHeadingInvalidatesFilteredSidebar(t *testing.T) {
 	a, _ := workspaceApp(t)
-	a.query = "Changed title"
+	a.nav.query = "Changed title"
 	if len(a.sidebarRows()) != 1 { // Workspace root, no matching note.
 		t.Fatal("unexpected initial filter match")
 	}
@@ -137,7 +137,7 @@ func TestSidebarKeyboardMovesAcrossViewport(t *testing.T) {
 
 func TestSidebarFilteringPreservesCollapsedFolders(t *testing.T) {
 	a, _ := workspaceApp(t)
-	a.query = "Child"
+	a.nav.query = "Child"
 	tt := ui.NewTester(a.sidebar, 340, 500)
 	tt.Frame()
 	if !tt.HasText("Child") {
@@ -146,10 +146,10 @@ func TestSidebarFilteringPreservesCollapsedFolders(t *testing.T) {
 	if err := tt.Click("folder"); err != nil {
 		t.Fatal(err)
 	}
-	if *a.expanded["folder"] {
+	if *a.nav.expanded["folder"] {
 		t.Fatal("forced filter expansion changed saved folder state")
 	}
-	a.query = ""
+	a.nav.query = ""
 	tt.Frame()
 	if tt.HasText("Child") {
 		t.Fatal("clearing filter lost collapsed folder state")
@@ -163,19 +163,19 @@ func TestSidebarFolderKeyboardNavigation(t *testing.T) {
 	if err := tt.Click("folder"); err != nil {
 		t.Fatal(err)
 	}
-	if *a.expanded["folder"] || a.activeFolder != "folder" {
+	if *a.nav.expanded["folder"] || a.nav.folder != "folder" {
 		t.Fatal("folder row must select without expanding")
 	}
 	if err := tt.Click("Toggle folder"); err != nil {
 		t.Fatal(err)
 	}
-	if !*a.expanded["folder"] {
+	if !*a.nav.expanded["folder"] {
 		t.Fatal("disclosure did not expand folder")
 	}
 	tt.Key(0, ui.KeyRight) // Enter the first child of the open folder.
 	tt.Key(0, ui.KeyLeft)  // Return to its parent.
 	tt.Key(0, ui.KeyLeft)  // Close the parent.
-	if *a.expanded["folder"] || tt.HasText("Child") {
+	if *a.nav.expanded["folder"] || tt.HasText("Child") {
 		t.Fatal("folder/child keyboard focus or collapse failed")
 	}
 	tt.Key(0, ui.KeyRight)
@@ -192,17 +192,17 @@ func TestSidebarRootCollapseLeavesPinnedVisible(t *testing.T) {
 	if err := tt.Click(filepath.Base(root)); err != nil {
 		t.Fatal(err)
 	}
-	if !tt.HasText("First") || tt.HasText("Second") || !a.sidebarCollapsed {
+	if !tt.HasText("First") || tt.HasText("Second") || !a.nav.collapsed {
 		t.Fatal("root collapse must hide the tree but retain pinned notes")
 	}
 	tt.Key(0, ui.KeyRight)
 	if !tt.HasText("Second") {
 		t.Fatal("keyboard did not reopen root")
 	}
-	a.sidebarCollapsed = true
+	a.nav.collapsed = true
 	a.session.Active = "folder/child.md"
 	tt.Frame()
-	if !tt.HasText("Child") || a.sidebarCollapsed {
+	if !tt.HasText("Child") || a.nav.collapsed {
 		t.Fatal("tab selection did not reveal its note")
 	}
 	if err := tt.Click("Toggle folder"); err != nil {

@@ -19,7 +19,7 @@ func (a *App) rememberRoot() {
 	if a.store == nil {
 		return
 	}
-	r := settings.RootState{Tabs: []settings.StoredTab{}, Active: a.session.Active, SelectedFolder: a.activeFolder}
+	r := settings.RootState{Tabs: []settings.StoredTab{}, Active: a.session.Active, SelectedFolder: a.nav.folder}
 	for _, tab := range a.session.Tabs {
 		r.Tabs = append(r.Tabs, a.storedTab(tab))
 	}
@@ -29,30 +29,30 @@ func (a *App) rememberRoot() {
 		}
 	}
 	sort.Strings(r.Pinned)
-	for p, open := range a.expanded {
+	for p, open := range a.nav.expanded {
 		if *open {
 			r.Expanded = append(r.Expanded, p)
 		}
 	}
 	sort.Strings(r.Expanded)
-	a.saved.Roots[a.store.Root()] = r
+	a.persist.state.Roots[a.store.Root()] = r
 }
 func (a *App) captureState() ([]byte, error) {
 	a.rememberRoot()
-	a.saved.Version = settings.StateVersion
-	a.saved.Preferences = a.preferences
-	if a.settingsOpen {
-		a.saved.Preferences = a.beforePreferences
+	a.persist.state.Version = settings.StateVersion
+	a.persist.state.Preferences = a.preferences
+	if a.dialogs.settingsOpen {
+		a.persist.state.Preferences = a.dialogs.beforePreferences
 	}
-	a.saved.Recent = append([]string(nil), a.recent...)
+	a.persist.state.Recent = append([]string(nil), a.nav.recent...)
 	if a.store != nil {
-		a.saved.Root = a.store.Root()
+		a.persist.state.Root = a.store.Root()
 	}
-	a.saved.SidebarVisible, a.saved.SidebarWidth, a.saved.SplitPercent, a.saved.Wrap = a.sidebarVisible, a.sidebarWidth, a.ratio, a.wrap
-	return json.MarshalIndent(a.saved, "", "  ")
+	a.persist.state.SidebarVisible, a.persist.state.SidebarWidth, a.persist.state.SplitPercent, a.persist.state.Wrap = a.nav.visible, a.nav.width, a.ratio, a.wrap
+	return json.MarshalIndent(a.persist.state, "", "  ")
 }
 func (a *App) persistState() {
-	if a.writer == nil || a.queuedState.matches(a) {
+	if a.persist.writer == nil || a.persist.queued.matches(a) {
 		return
 	}
 	data, err := a.captureState()
@@ -60,10 +60,10 @@ func (a *App) persistState() {
 		a.settingsStatus(err.Error())
 		return
 	}
-	if a.writer.Queue(data) {
+	if a.persist.writer.Queue(data) {
 		// This records accepted work, not a successful disk write. Writer
 		// retains and retries the latest snapshot until it is saved.
-		a.queuedState.record(a)
+		a.persist.queued.record(a)
 	}
 }
 func (a *App) readState(path string) error {
@@ -71,23 +71,23 @@ func (a *App) readState(path string) error {
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	a.saved = s
-	a.queuedState = stateObservation{}
-	a.windowStateLoaded = err == nil
+	a.persist.state = s
+	a.persist.queued = stateObservation{}
+	a.persist.windowLoaded = err == nil
 	a.preferences = s.Preferences
-	a.recent = append([]string(nil), s.Recent...)
-	a.sidebarVisible, a.sidebarWidth, a.ratio, a.wrap = s.SidebarVisible, s.SidebarWidth, s.SplitPercent, s.Wrap
+	a.nav.recent = append([]string(nil), s.Recent...)
+	a.nav.visible, a.nav.width, a.ratio, a.wrap = s.SidebarVisible, s.SidebarWidth, s.SplitPercent, s.Wrap
 	for root, r := range s.Roots {
 		pins := map[string]bool{}
 		for _, p := range r.Pinned {
 			pins[p] = true
 		}
-		a.pins[root] = pins
+		a.nav.pins[root] = pins
 	}
 	return nil
 }
 func (a *App) watchStateWrites() {
-	writer := a.writer
+	writer := a.persist.writer
 	if writer == nil {
 		return
 	}
@@ -104,22 +104,22 @@ func (a *App) watchStateWrites() {
 	})
 }
 func (a *App) windowOptions() mygo.WindowOptions {
-	b := a.saved.Window
+	b := a.persist.state.Window
 	return mygo.WindowOptions{Title: "Plainmark", Width: b.Width, Height: b.Height, StateKey: "main", MinWidth: 880, MinHeight: 620, TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 44, TrafficLightPosition: &mygo.Point{X: 12, Y: 14}}
 }
 
 // MyGo captures settled normal bounds and window mode before OnQuit. Keep its
 // state in the same atomic writer as the session, flushed by OnQuit afterwards.
 func (a *App) LoadWindowStates() (map[string]mygo.WindowState, error) {
-	if !a.windowStateLoaded {
+	if !a.persist.windowLoaded {
 		return nil, nil
 	}
-	return map[string]mygo.WindowState{"main": mygo.WindowState(a.saved.Window)}, nil
+	return map[string]mygo.WindowState{"main": mygo.WindowState(a.persist.state.Window)}, nil
 }
 func (a *App) SaveWindowStates(states map[string]mygo.WindowState) error {
 	if state, ok := states["main"]; ok {
-		a.saved.Window = settings.WindowState(state)
-		a.windowStateLoaded = true
+		a.persist.state.Window = settings.WindowState(state)
+		a.persist.windowLoaded = true
 		a.persistState()
 	}
 	return nil
@@ -133,7 +133,7 @@ func (a *App) requestQuit() {
 	})
 }
 func (a *App) pumpFiles() {
-	if a.win == nil || a.busy || a.readingNote || a.pending != nil || a.form != nil || a.crypto != nil || a.settingsOpen || len(a.pendingFiles) == 0 {
+	if a.win == nil || a.busy || a.readingNote || a.dialogs.pending != nil || a.dialogs.form != nil || a.dialogs.crypto != nil || a.dialogs.settingsOpen || len(a.pendingFiles) == 0 {
 		return
 	}
 	path := a.pendingFiles[0]
@@ -200,11 +200,11 @@ func (a *App) restoreRoot(loaded loadedWorkspace) {
 		for _, p := range loaded.rootState.Expanded {
 			if folders[p] {
 				open := true
-				a.expanded[p] = &open
+				a.nav.expanded[p] = &open
 			}
 		}
 		if folders[loaded.rootState.SelectedFolder] {
-			a.activeFolder = loaded.rootState.SelectedFolder
+			a.nav.folder = loaded.rootState.SelectedFolder
 		}
 		known := map[string]bool{}
 		for _, n := range loaded.snapshot.Notes {
@@ -216,7 +216,7 @@ func (a *App) restoreRoot(loaded loadedWorkspace) {
 				pins[p] = true
 			}
 		}
-		a.pins[loaded.store.Root()] = pins
+		a.nav.pins[loaded.store.Root()] = pins
 	}
 	if loaded.initial != nil && (loaded.explicit || !loaded.hasState) {
 		a.openTab(*loaded.initial, session.Preview)
@@ -224,5 +224,5 @@ func (a *App) restoreRoot(loaded loadedWorkspace) {
 }
 func (a *App) rootStates() map[string]settings.RootState {
 	a.rememberRoot()
-	return maps.Clone(a.saved.Roots)
+	return maps.Clone(a.persist.state.Roots)
 }

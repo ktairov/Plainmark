@@ -194,15 +194,15 @@ func TestEncryptedBlockUnlockLockAndNavigation(t *testing.T) {
 	if err = tt.Click("Unlock encrypted block"); err != nil {
 		t.Fatal(err)
 	}
-	if a.crypto == nil {
+	if a.dialogs.crypto == nil {
 		t.Fatal("unlock dialog missing")
 	}
-	a.crypto.password = "archive-pass"
+	a.dialogs.crypto.password = "archive-pass"
 	tt.Frame()
 	if err = tt.Click("Unlock"); err != nil {
 		t.Fatal(err)
 	}
-	if len(d.Unlocked) != 1 || a.crypto != nil {
+	if len(d.Unlocked) != 1 || a.dialogs.crypto != nil {
 		t.Fatal("unlock failed", a.displayStatus())
 	}
 	for _, plain := range d.Unlocked {
@@ -219,12 +219,12 @@ func TestEncryptedBlockUnlockLockAndNavigation(t *testing.T) {
 	if err = tt.Click("Unlock encrypted block"); err != nil {
 		t.Fatal(err)
 	}
-	a.crypto.password = "wrong"
+	a.dialogs.crypto.password = "wrong"
 	a.submitCrypto()
-	if a.crypto == nil || a.crypto.message == "" || len(d.Unlocked) != 0 {
+	if a.dialogs.crypto == nil || a.dialogs.crypto.message == "" || len(d.Unlocked) != 0 {
 		t.Fatal("wrong password was accepted")
 	}
-	a.crypto.password = "archive-pass"
+	a.dialogs.crypto.password = "archive-pass"
 	a.submitCrypto()
 	a.openNote("Math.md", "")
 	if len(d.Unlocked) != 0 {
@@ -243,11 +243,11 @@ func TestEncryptSelectionOneUndoAndStaleSelection(t *testing.T) {
 	d.Code.Select(from, len(src)-1)
 	tt.Frame()
 	a.beginEncrypt()
-	if a.crypto == nil {
+	if a.dialogs.crypto == nil {
 		t.Fatal("encryption dialog missing")
 	}
-	a.crypto.password = "password"
-	a.crypto.confirm = "password"
+	a.dialogs.crypto.password = "password"
+	a.dialogs.crypto.confirm = "password"
 	a.submitCrypto()
 	tt.Frame()
 	if !strings.Contains(d.Code.Buffer.String(), "```encrypted\nenc:v1:") || strings.Contains(d.Code.Buffer.String(), "Секретный") {
@@ -262,11 +262,11 @@ func TestEncryptSelectionOneUndoAndStaleSelection(t *testing.T) {
 	}
 	d.Code.Select(from, len(src)-1)
 	a.beginEncrypt()
-	a.crypto.password = "password"
-	a.crypto.confirm = "password"
+	a.dialogs.crypto.password = "password"
+	a.dialogs.crypto.confirm = "password"
 	d.Code.Buffer.Set("changed during dialog")
 	a.submitCrypto()
-	if a.crypto == nil || a.crypto.message == "" || d.Code.Buffer.String() != "changed during dialog" {
+	if a.dialogs.crypto == nil || a.dialogs.crypto.message == "" || d.Code.Buffer.String() != "changed during dialog" {
 		t.Fatal("stale selection was overwritten")
 	}
 }

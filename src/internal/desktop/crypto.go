@@ -39,19 +39,19 @@ func (a *App) beginEncrypt() {
 		return
 	}
 	s := sels[0]
-	a.crypto = &cryptoForm{kind: encryptKind, doc: d, from: s.Start(), to: s.End(), version: d.Code.Buffer.Version(), plaintext: d.Code.Buffer.Slice(s.Start(), s.End())}
+	a.dialogs.crypto = &cryptoForm{kind: encryptKind, doc: d, from: s.Start(), to: s.End(), version: d.Code.Buffer.Version(), plaintext: d.Code.Buffer.Slice(s.Start(), s.End())}
 }
 func (a *App) submitCrypto() {
-	if a.crypto == nil || a.busy {
+	if a.dialogs.crypto == nil || a.busy {
 		return
 	}
-	f := *a.crypto
+	f := *a.dialogs.crypto
 	if f.password == "" {
-		a.crypto.message = "Password cannot be empty"
+		a.dialogs.crypto.message = "Password cannot be empty"
 		return
 	}
 	if f.kind == encryptKind && f.password != f.confirm {
-		a.crypto.message = "Passwords do not match"
+		a.dialogs.crypto.message = "Passwords do not match"
 		return
 	}
 	a.async(func() (func(), error) {
@@ -64,8 +64,8 @@ func (a *App) submitCrypto() {
 		}
 		if err != nil {
 			return func() {
-				if a.crypto != nil {
-					a.crypto.message = err.Error()
+				if a.dialogs.crypto != nil {
+					a.dialogs.crypto.message = err.Error()
 				}
 			}, nil
 		}
@@ -77,7 +77,7 @@ func (a *App) submitCrypto() {
 			if f.kind == encryptKind {
 				buf := f.doc.Code.Buffer
 				if buf.Version() != f.version || buf.Slice(f.from, f.to) != f.plaintext {
-					a.crypto.message = "Selection changed. Select it again."
+					a.dialogs.crypto.message = "Selection changed. Select it again."
 					return
 				}
 				prefix, suffix := "", ""
@@ -102,18 +102,18 @@ func (a *App) submitCrypto() {
 	})
 }
 func (a *App) closeCrypto() {
-	if a.crypto != nil {
-		a.crypto.password = ""
-		a.crypto.confirm = ""
-		a.crypto.plaintext = ""
+	if a.dialogs.crypto != nil {
+		a.dialogs.crypto.password = ""
+		a.dialogs.crypto.confirm = ""
+		a.dialogs.crypto.plaintext = ""
 	}
-	a.crypto = nil
+	a.dialogs.crypto = nil
 }
 func (a *App) encryptedBlock(c *ui.Context, d *Document, payload string) {
 	plain, ok := d.Unlocked[payload]
 	if !ok {
 		if ui.Button(c, a.t("Unlock encrypted block")).Key("unlock:" + payload).Disabled(a.busy).Clicked() {
-			a.crypto = &cryptoForm{kind: decryptKind, doc: d, payload: payload}
+			a.dialogs.crypto = &cryptoForm{kind: decryptKind, doc: d, payload: payload}
 		}
 		return
 	}
@@ -126,7 +126,7 @@ func (a *App) encryptedBlock(c *ui.Context, d *Document, payload string) {
 	})
 }
 func (a *App) cryptoModal(c *ui.Context) {
-	f := a.crypto
+	f := a.dialogs.crypto
 	if f == nil {
 		return
 	}
@@ -164,7 +164,7 @@ func (a *App) cryptoModal(c *ui.Context) {
 			}
 		})
 	})
-	if submit && !a.busy && a.crypto != nil {
+	if submit && !a.busy && a.dialogs.crypto != nil {
 		a.submitCrypto()
 	}
 	if closed && !a.busy {

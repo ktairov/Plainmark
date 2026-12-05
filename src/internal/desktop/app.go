@@ -92,64 +92,90 @@ type pathForm struct {
 }
 type noteRead struct{ newTab bool }
 
-type App struct {
-	win                 *mygo.Window
-	math                *mathrender.Renderer
-	store               *workspace.Workspace
-	snapshot            workspace.Snapshot
-	session             session.Session
-	docs                map[*session.Tab]*Document
-	watcher             *workspace.Watcher
-	epoch               uint64
-	navigationVersion   uint64
-	noteReads           map[*noteRead]struct{}
-	readingNote         bool
-	refreshNeeded       bool
-	busy                bool
-	status              appStatus
-	wrap                bool
-	ratio, sidebarWidth float32
-	sidebarVisible      bool
-	sidebarCollapsed    bool
-	sidebarSelection    string
-	lastVisibleTab      *session.Tab
-	query, activeFolder string
-	expanded            map[string]*bool
-	pins                map[string]map[string]bool
-	recent              []string
+// dialogState groups the modal dialogs and the context popup.
+type dialogState struct {
 	pending             *pendingAction
 	form                *pathForm
 	deleting            *workspace.TrashInfo
-	closeAllowed        bool
-	menuSig             menuSignature
-	run                 func(func())
-	trash               func(string) error
-	chooseSave          func(string) (string, error)
 	crypto              *cryptoForm
-	preferences         settings.Preferences
-	beforePreferences   settings.Preferences
-	visualCache         map[paletteKey]visualStyle
 	settingsOpen        bool
 	settingsSection     string
 	settingsPreviewMode string
-	windowColorOverride string
-	appearanceDark      bool
-	resolvedLanguage    string
-	nativeLocale        string
-	systemDark          bool
-	systemDarkKnown     bool
-	nativeButtonsKnown  bool
-	focusSearch         bool
-	saved               settings.State
-	writer              *settings.Writer
-	queuedState         stateObservation
-	windowStateLoaded   bool
+	beforePreferences   settings.Preferences
 	popup               *popupState
 	popupReturnID       string
-	sidebarFocus        string
-	sidebarRevision     uint64
-	sidebarCache        sidebarCache
-	pendingFiles        []string
+}
+
+// appearanceState tracks the resolved theme, language, and native-window
+// appearance flags.
+type appearanceState struct {
+	dark               bool
+	colorOverride      string
+	language           string
+	nativeLocale       string
+	systemDark         bool
+	systemDarkKnown    bool
+	nativeButtonsKnown bool
+}
+
+// navState tracks sidebar layout and workspace navigation state.
+type navState struct {
+	query       string
+	folder      string
+	expanded    map[string]*bool
+	pins        map[string]map[string]bool
+	recent      []string
+	visible     bool
+	collapsed   bool
+	selection   string
+	focus       string
+	revision    uint64
+	cache       sidebarCache
+	searchFocus bool
+	width       float32
+}
+
+// persistedState groups the settings persistence plumbing.
+type persistedState struct {
+	state        settings.State
+	writer       *settings.Writer
+	queued       stateObservation
+	windowLoaded bool
+}
+
+type App struct {
+	win          *mygo.Window
+	math         *mathrender.Renderer
+	store        *workspace.Workspace
+	snapshot     workspace.Snapshot
+	session      session.Session
+	docs         map[*session.Tab]*Document
+	watcher      *workspace.Watcher
+	epoch        uint64
+	pendingFiles []string
+
+	navigationVersion uint64
+	noteReads         map[*noteRead]struct{}
+	readingNote       bool
+	refreshNeeded     bool
+	busy              bool
+	status            appStatus
+	run               func(func())
+	trash             func(string) error
+	chooseSave        func(string) (string, error)
+	closeAllowed      bool
+	menuSig           menuSignature
+
+	preferences settings.Preferences
+	wrap        bool
+	ratio       float32
+	dialogs     dialogState
+	appearance  appearanceState
+	nav         navState
+	persist     persistedState
+
+	lastVisibleTab *session.Tab
+	visualCache    map[paletteKey]visualStyle
 }
 
 func New() (*App, error) {
@@ -160,9 +186,24 @@ func New() (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &App{math: m, docs: map[*session.Tab]*Document{}, preferences: settings.Defaults(), saved: settings.NewState(), resolvedLanguage: "en", wrap: true, ratio: 50, sidebarWidth: settings.DefaultSidebarWidth, sidebarVisible: true,
-		expanded: map[string]*bool{}, pins: map[string]map[string]bool{}, status: appStatus{kind: statusPlain, text: "Open a Markdown folder or file to begin"},
-		run: func(fn func()) { go fn() }, trash: func(path string) error { return mygo.Shell.TrashItem(path) }}, nil
+	return &App{
+		math:        m,
+		docs:        map[*session.Tab]*Document{},
+		preferences: settings.Defaults(),
+		wrap:        true,
+		ratio:       50,
+		nav: navState{
+			width:    settings.DefaultSidebarWidth,
+			visible:  true,
+			expanded: map[string]*bool{},
+			pins:     map[string]map[string]bool{},
+		},
+		appearance: appearanceState{language: "en"},
+		persist:    persistedState{state: settings.NewState()},
+		status:     appStatus{kind: statusPlain, text: "Open a Markdown folder or file to begin"},
+		run:        func(fn func()) { go fn() },
+		trash:      func(path string) error { return mygo.Shell.TrashItem(path) },
+	}, nil
 }
 func (a *App) current() *Document { return a.docs[a.session.Current()] }
 func (a *App) update(fn func()) {
@@ -237,5 +278,5 @@ func (a *App) guard(paths []string, action func()) {
 		action()
 		return
 	}
-	a.pending = &pendingAction{paths, action}
+	a.dialogs.pending = &pendingAction{paths, action}
 }

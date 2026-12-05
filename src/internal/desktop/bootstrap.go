@@ -33,7 +33,7 @@ func Run(path string) error {
 		path = os.Getenv("NOTES_ROOT")
 	}
 	if path == "" {
-		path = a.saved.Root
+		path = a.persist.state.Root
 	}
 	if path != "" {
 		if err = a.load(path); err != nil {
@@ -46,12 +46,12 @@ func Run(path string) error {
 	}
 	mygo.App.SetLocale(locale)
 	mygo.App.SetWindowStateStore(a)
-	a.nativeLocale = a.preferences.Language
+	a.appearance.nativeLocale = a.preferences.Language
 	mygo.App.OnOpenFile(func(path string) { a.update(func() { a.pendingFiles = append(a.pendingFiles, path); a.pumpFiles() }) })
 	var removeModeShortcuts func()
 	mygo.App.WhenReady(func() {
 		if writable {
-			a.writer = settings.NewWriter(configPath)
+			a.persist.writer = settings.NewWriter(configPath)
 		}
 		options := a.windowOptions()
 		options.Content = ui.View(a.view)
@@ -89,8 +89,8 @@ func Run(path string) error {
 		if a.watcher != nil {
 			a.watcher.Close()
 		}
-		if a.writer != nil {
-			if err := a.writer.Close(); err != nil {
+		if a.persist.writer != nil {
+			if err := a.persist.writer.Close(); err != nil {
 				fmt.Fprintln(os.Stderr, "Settings:", err)
 			}
 		}

@@ -20,8 +20,8 @@ func (a *App) pathItems(path string, folder bool) []popupItem {
 		items = append(items, popupItem{label: a.contextText(key), icon: icon, key: "context-" + key, disabled: blocked, danger: danger, action: action})
 	}
 	if folder {
-		add("newNote", "file-plus-2", false, func() { a.form = &pathForm{operation: formNote, path: path} })
-		add("newFolder", "folder-plus", false, func() { a.form = &pathForm{operation: formFolder, path: path} })
+		add("newNote", "file-plus-2", false, func() { a.dialogs.form = &pathForm{operation: formNote, path: path} })
+		add("newFolder", "folder-plus", false, func() { a.dialogs.form = &pathForm{operation: formFolder, path: path} })
 	} else {
 		add("copyPath", "clipboard-copy", false, func() { a.pathAction(path, false) })
 		add("openInNewTab", "file-plus-2", false, func() { a.openNote(path, "") })
@@ -32,8 +32,8 @@ func (a *App) pathItems(path string, folder bool) []popupItem {
 		add(pinKey, "pin", false, func() { a.pinned()[path] = !a.pinned()[path] })
 	}
 	if path != "" {
-		add("rename", "ellipsis-vertical", false, func() { a.form = &pathForm{operation: formRename, path: path, value: filepath.Base(path)} })
-		add("move", "folder-open", false, func() { a.form = &pathForm{operation: formMove, path: path} })
+		add("rename", "ellipsis-vertical", false, func() { a.dialogs.form = &pathForm{operation: formRename, path: path, value: filepath.Base(path)} })
+		add("move", "folder-open", false, func() { a.dialogs.form = &pathForm{operation: formMove, path: path} })
 		add("trash", "trash-2", true, func() { a.askDelete(path) })
 	}
 	return items
@@ -88,18 +88,18 @@ func (a *App) operation(from string, openCreated bool, work func(*workspace.Work
 			// subsequent rescan failed; never leave a draft at the old path.
 			if from != "" {
 				a.session.Remap(from, r.Path)
-				a.activeFolder = session.Remap(a.activeFolder, from, r.Path)
+				a.nav.folder = session.Remap(a.nav.folder, from, r.Path)
 				pins := a.pinned()
 				next := map[string]bool{}
 				for p, v := range pins {
 					next[session.Remap(p, from, r.Path)] = v
 				}
-				a.pins[w.Root()] = next
+				a.nav.pins[w.Root()] = next
 				expanded := map[string]*bool{}
-				for p, v := range a.expanded {
+				for p, v := range a.nav.expanded {
 					expanded[session.Remap(p, from, r.Path)] = v
 				}
-				a.expanded = expanded
+				a.nav.expanded = expanded
 			}
 			if scanErr == nil {
 				a.snapshot = s
@@ -107,7 +107,7 @@ func (a *App) operation(from string, openCreated bool, work func(*workspace.Work
 			if note != nil {
 				a.openTab(*note, session.Edit)
 			}
-			a.form = nil
+			a.dialogs.form = nil
 			a.updatedStatus(r.Path, "")
 			if scanErr != nil {
 				a.updatedStatus(r.Path, "refresh failed: "+scanErr.Error())
@@ -116,10 +116,10 @@ func (a *App) operation(from string, openCreated bool, work func(*workspace.Work
 	})
 }
 func (a *App) submitForm() {
-	if a.form == nil || a.busy {
+	if a.dialogs.form == nil || a.busy {
 		return
 	}
-	f := *a.form
+	f := *a.dialogs.form
 	from := ""
 	if f.operation == formRename || f.operation == formMove {
 		from = f.path
@@ -160,17 +160,17 @@ func (a *App) askDelete(path string) {
 			info, err := w.TrashInfo(path)
 			return func() {
 				if err == nil {
-					a.deleting = &info
+					a.dialogs.deleting = &info
 				}
 			}, err
 		})
 	})
 }
 func (a *App) deleteConfirmed() {
-	if a.deleting == nil || a.busy {
+	if a.dialogs.deleting == nil || a.busy {
 		return
 	}
-	w, path, trash := a.store, a.deleting.Path, a.trash
+	w, path, trash := a.store, a.dialogs.deleting.Path, a.trash
 	a.async(func() (func(), error) {
 		if err := w.Trash(path, trash); err != nil {
 			return nil, err
@@ -184,13 +184,13 @@ func (a *App) deleteConfirmed() {
 					delete(a.pinned(), p)
 				}
 			}
-			if session.Under(a.activeFolder, path) {
-				a.activeFolder = workspace.Parent(path)
+			if session.Under(a.nav.folder, path) {
+				a.nav.folder = workspace.Parent(path)
 			}
 			if err == nil {
 				a.snapshot = s
 			}
-			a.deleting = nil
+			a.dialogs.deleting = nil
 			a.trashedStatus(path)
 		}, err
 	})
@@ -242,15 +242,15 @@ func (a *App) saveCopy(d *Document) {
 
 func (a *App) modals(c *ui.Context) {
 	s := a.visual(c)
-	if p := a.pending; p != nil {
+	if p := a.dialogs.pending; p != nil {
 		if a.modalDialog(c, "Unsaved changes", func() {
 			ui.Text(c, a.t("Save changed notes before continuing?")).FontSize(16).LineHeight(1.5).TextColor(s.secondary)
 			ui.Row(c).Wrap().FillWidth().Justify(ui.End).Gap(9).Margin(20, 0, 0, 0).Children(func() {
 				if a.actionButton(c, "Cancel", "cancel-unsaved", "").Disabled(a.busy).Clicked() {
-					a.pending = nil
+					a.dialogs.pending = nil
 				}
 				if a.actionButton(c, "Discard", "discard-unsaved", "").Disabled(a.busy).Clicked() {
-					a.pending = nil
+					a.dialogs.pending = nil
 					p.action()
 				}
 				if a.actionButton(c, "Save all", "save-unsaved", "primary").Disabled(a.busy).Clicked() {
@@ -258,10 +258,10 @@ func (a *App) modals(c *ui.Context) {
 				}
 			})
 		}) && !a.busy {
-			a.pending = nil
+			a.dialogs.pending = nil
 		}
 	}
-	if f := a.form; f != nil {
+	if f := a.dialogs.form; f != nil {
 		title := f.operation.title()
 		submit := false
 		closed := a.modalDialog(c, title, func() {
@@ -280,33 +280,33 @@ func (a *App) modals(c *ui.Context) {
 			}
 			ui.Row(c).FillWidth().Justify(ui.End).Gap(9).Margin(20, 0, 0, 0).Children(func() {
 				if a.actionButton(c, "Cancel", "cancel-path", "").Disabled(a.busy).Clicked() {
-					a.form = nil
+					a.dialogs.form = nil
 				}
 				if a.actionButton(c, "Confirm", "confirm-path", "primary").Disabled(a.busy || (f.operation != formMove && strings.TrimSpace(f.value) == "")).Clicked() {
 					submit = true
 				}
 			})
 		})
-		if submit && !a.busy && a.form != nil && (f.operation == formMove || strings.TrimSpace(f.value) != "") {
+		if submit && !a.busy && a.dialogs.form != nil && (f.operation == formMove || strings.TrimSpace(f.value) != "") {
 			a.submitForm()
 		}
 		if closed && !a.busy {
-			a.form = nil
+			a.dialogs.form = nil
 		}
 	}
-	if info := a.deleting; info != nil {
+	if info := a.dialogs.deleting; info != nil {
 		if a.modalDialog(c, "Move to Trash?", func() {
 			ui.Text(c, a.t("{name} — {count} nested files", "name", info.Name, "count", fmtCount(info.NestedFiles))).FontSize(16).LineHeight(1.5).TextColor(s.secondary)
 			ui.Row(c).FillWidth().Justify(ui.End).Gap(9).Margin(20, 0, 0, 0).Children(func() {
 				if a.actionButton(c, "Cancel", "cancel-trash", "").Disabled(a.busy).Clicked() {
-					a.deleting = nil
+					a.dialogs.deleting = nil
 				}
 				if a.actionButton(c, "Move to Trash", "confirm-trash", "danger").Disabled(a.busy).Clicked() {
 					a.deleteConfirmed()
 				}
 			})
 		}) && !a.busy {
-			a.deleting = nil
+			a.dialogs.deleting = nil
 		}
 	}
 }
