@@ -150,6 +150,30 @@ func TestScanFoldersExclusionsAndSymlinks(t *testing.T) {
 		t.Fatal(s.Folders)
 	}
 }
+func TestSaveLongFilename(t *testing.T) {
+	w := fixture(t)
+	name := strings.Repeat("a", 250) + ".md"
+	path := filepath.Join(w.Root(), name)
+	if err := os.WriteFile(path, []byte("# Original"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	note, err := w.Read(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const edited = "# Edited\n"
+	if _, err := w.Save(name, edited, note.Revision, false); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != edited {
+		t.Fatalf("saved content = %q, want %q", data, edited)
+	}
+}
+
 func TestSaveConflictsRapidRevisionsAndPermissions(t *testing.T) {
 	w := fixture(t)
 	n, err := w.Read("folder/note.md")

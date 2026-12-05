@@ -35,8 +35,8 @@ type Staged struct {
 
 // Stage creates a hidden temporary file next to target.
 func Stage(target string, perm os.FileMode) (*Staged, error) {
-	pattern := "." + filepath.Base(target) + ".*"
-	f, err := os.CreateTemp(filepath.Dir(target), pattern)
+	// Keep the temporary name short even if the target uses the full name limit.
+	f, err := os.CreateTemp(filepath.Dir(target), ".plainmark-*")
 	if err != nil {
 		return nil, err
 	}
