@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"plainmark/internal/atomicfile"
 )
 
 func (w *Workspace) CreateNote(parent, name string, title *string) (Result, error) {
@@ -142,34 +144,30 @@ func (w *Workspace) Save(path, markdown string, expected Revision, force bool) (
 	if err != nil {
 		return Note{}, err
 	}
-	f, err := os.CreateTemp(filepath.Dir(target), ".notes-save-*")
+	staged, err := atomicfile.Stage(target, info.Mode().Perm())
 	if err != nil {
 		return Note{}, err
 	}
-	defer os.Remove(f.Name())
-	defer f.Close()
-	if err = f.Chmod(info.Mode().Perm()); err != nil {
+	if err := staged.Write([]byte(markdown)); err != nil {
+		staged.Abort()
 		return Note{}, err
 	}
-	if _, err = f.WriteString(markdown); err != nil {
-		return Note{}, err
-	}
-	if err = f.Sync(); err != nil {
-		return Note{}, err
-	}
-	if err = f.Close(); err != nil {
+	if err := staged.Sync(); err != nil {
+		staged.Abort()
 		return Note{}, err
 	}
 	if !force {
 		latest, err := w.read(path)
 		if err != nil {
+			staged.Abort()
 			return Note{}, err
 		}
 		if latest.Revision != expected {
+			staged.Abort()
 			return Note{}, fail("conflict", "The file changed during save. Your draft has been kept.")
 		}
 	}
-	if err = os.Rename(f.Name(), target); err != nil {
+	if err := staged.Commit(); err != nil {
 		return Note{}, err
 	}
 	info, err = os.Stat(target)

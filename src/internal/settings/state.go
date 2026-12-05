@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"plainmark/internal/atomicfile"
 	"plainmark/internal/session"
 	"plainmark/internal/workspace"
 )
@@ -173,23 +174,5 @@ func Save(path string, data []byte) error {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, ".state-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	defer f.Close()
-	if err = f.Chmod(0600); err != nil {
-		return err
-	}
-	if _, err = f.Write(data); err != nil {
-		return err
-	}
-	if err = f.Sync(); err != nil {
-		return err
-	}
-	if err = f.Close(); err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), path)
+	return atomicfile.Write(path, data, 0600)
 }

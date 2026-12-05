@@ -2,13 +2,13 @@ package desktop
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"plainmark/internal/atomicfile"
 	"plainmark/internal/session"
 	"plainmark/internal/workspace"
 )
@@ -233,22 +233,7 @@ func (a *App) saveCopy(d *Document) {
 		}
 		// Save copies through a sibling temporary file so a failed write does
 		// not truncate an existing destination selected in the save dialog.
-		f, err := os.CreateTemp(filepath.Dir(path), ".notes-save-*")
-		if err != nil {
-			return nil, err
-		}
-		defer os.Remove(f.Name())
-		defer f.Close()
-		if _, err = f.WriteString(text); err != nil {
-			return nil, err
-		}
-		if err = f.Sync(); err != nil {
-			return nil, err
-		}
-		if err = f.Close(); err != nil {
-			return nil, err
-		}
-		if err = os.Rename(f.Name(), path); err != nil {
+		if err := atomicfile.Write(path, []byte(text), 0600); err != nil {
 			return nil, err
 		}
 		return func() { a.savedCopyStatus(path) }, nil

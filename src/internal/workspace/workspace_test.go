@@ -196,7 +196,7 @@ func TestSaveConflictsRapidRevisionsAndPermissions(t *testing.T) {
 	if err != nil || forced.Markdown != "forced" {
 		t.Fatal(err)
 	}
-	matches, err := filepath.Glob(filepath.Join(w.Root(), "folder/.notes-save-*"))
+	matches, err := filepath.Glob(filepath.Join(w.Root(), "folder/.note.md.*"))
 	if err != nil || len(matches) != 0 {
 		t.Fatal("leaked temporary files", matches, err)
 	}
