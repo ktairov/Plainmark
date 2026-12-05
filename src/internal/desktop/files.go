@@ -75,7 +75,7 @@ func (a *App) operation(from string, openCreated bool, work func(*workspace.Work
 		}
 		s, scanErr := w.Scan()
 		var note *workspace.Note
-		if openCreated && r.Kind == "note" {
+		if openCreated && r.Kind == workspace.NoteKind {
 			n, err := w.Read(r.Path)
 			if err == nil {
 				note = &n

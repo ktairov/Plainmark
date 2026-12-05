@@ -44,7 +44,7 @@ func (w *Workspace) CreateNote(parent, name string, title *string) (Result, erro
 	if closeErr != nil {
 		return Result{}, closeErr
 	}
-	return Result{w.relative(full), "note"}, nil
+	return Result{w.relative(full), NoteKind}, nil
 }
 func (w *Workspace) CreateFolder(parent, name string) (Result, error) {
 	w.mu.Lock()
@@ -56,7 +56,7 @@ func (w *Workspace) CreateFolder(parent, name string) (Result, error) {
 	if err = os.Mkdir(full, 0755); err != nil {
 		return Result{}, err
 	}
-	return Result{w.relative(full), "folder"}, nil
+	return Result{w.relative(full), FolderKind}, nil
 }
 func (w *Workspace) Rename(path, name string) (Result, error) {
 	w.mu.Lock()
@@ -112,9 +112,9 @@ func (w *Workspace) moveTo(source, target string, dir bool) (Result, error) {
 	if err := os.Rename(source, target); err != nil {
 		return Result{}, err
 	}
-	kind := "note"
+	kind := NoteKind
 	if dir {
-		kind = "folder"
+		kind = FolderKind
 	}
 	return Result{w.relative(target), kind}, nil
 }

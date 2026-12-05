@@ -85,6 +85,9 @@ func TestCRUDAndNoOverwrite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if r.Kind != NoteKind {
+		t.Fatalf("CreateNote kind: %s", r.Kind)
+	}
 	if _, err = w.CreateNote("folder", "new.md", nil); !errors.Is(err, os.ErrExist) {
 		t.Fatal(err)
 	}
@@ -103,8 +106,12 @@ func TestCRUDAndNoOverwrite(t *testing.T) {
 	if err != nil || r.Path != "destination/renamed.md" || n.Markdown != "# Title\n" {
 		t.Fatalf("%+v %+v %v", r, n, err)
 	}
-	if _, err = w.CreateFolder("folder", "child"); err != nil {
+	folderResult, err := w.CreateFolder("folder", "child")
+	if err != nil {
 		t.Fatal(err)
+	}
+	if folderResult.Kind != FolderKind {
+		t.Fatalf("CreateFolder kind: %s", folderResult.Kind)
 	}
 	if _, err = w.Move("folder", "folder/child"); !IsCode(err, "moveIntoDescendant") {
 		t.Fatal(err)

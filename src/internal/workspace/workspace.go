@@ -59,9 +59,25 @@ type Snapshot struct {
 	Notes   []Entry
 	Folders []Folder
 }
+
+// Kind distinguishes the entity produced by a workspace mutation.
+type Kind int
+
+const (
+	NoteKind Kind = iota
+	FolderKind
+)
+
+func (k Kind) String() string {
+	if k == FolderKind {
+		return "folder"
+	}
+	return "note"
+}
+
 type Result struct {
 	Path string
-	Kind string
+	Kind Kind
 }
 type TrashInfo struct {
 	Path        string
