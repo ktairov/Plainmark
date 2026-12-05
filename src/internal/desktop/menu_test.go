@@ -134,7 +134,7 @@ func TestSettingsPrimaryCommaShortcut(t *testing.T) {
 		t.Fatal("platform primary modifier + comma did not open settings")
 	}
 	tt.Key(0, ui.KeyEscape)
-	a.form = &pathForm{operation: "note"}
+	a.form = &pathForm{operation: formNote}
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyComma)
 	if a.settingsOpen {

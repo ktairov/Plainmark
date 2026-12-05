@@ -20,8 +20,8 @@ func (a *App) pathItems(path string, folder bool) []popupItem {
 		items = append(items, popupItem{label: a.contextText(key), icon: icon, key: "context-" + key, disabled: blocked, danger: danger, action: action})
 	}
 	if folder {
-		add("newNote", "file-plus-2", false, func() { a.form = &pathForm{operation: "note", path: path} })
-		add("newFolder", "folder-plus", false, func() { a.form = &pathForm{operation: "folder", path: path} })
+		add("newNote", "file-plus-2", false, func() { a.form = &pathForm{operation: formNote, path: path} })
+		add("newFolder", "folder-plus", false, func() { a.form = &pathForm{operation: formFolder, path: path} })
 	} else {
 		add("copyPath", "clipboard-copy", false, func() { a.pathAction(path, false) })
 		add("openInNewTab", "file-plus-2", false, func() { a.openNote(path, "") })
@@ -32,8 +32,8 @@ func (a *App) pathItems(path string, folder bool) []popupItem {
 		add(pinKey, "pin", false, func() { a.pinned()[path] = !a.pinned()[path] })
 	}
 	if path != "" {
-		add("rename", "ellipsis-vertical", false, func() { a.form = &pathForm{operation: "rename", path: path, value: filepath.Base(path)} })
-		add("move", "folder-open", false, func() { a.form = &pathForm{operation: "move", path: path} })
+		add("rename", "ellipsis-vertical", false, func() { a.form = &pathForm{operation: formRename, path: path, value: filepath.Base(path)} })
+		add("move", "folder-open", false, func() { a.form = &pathForm{operation: formMove, path: path} })
 		add("trash", "trash-2", true, func() { a.askDelete(path) })
 	}
 	return items
@@ -121,16 +121,16 @@ func (a *App) submitForm() {
 	}
 	f := *a.form
 	from := ""
-	if f.operation == "rename" || f.operation == "move" {
+	if f.operation == formRename || f.operation == formMove {
 		from = f.path
 	}
-	a.operation(from, f.operation == "note", func(w *workspace.Workspace) (workspace.Result, error) {
+	a.operation(from, f.operation == formNote, func(w *workspace.Workspace) (workspace.Result, error) {
 		switch f.operation {
-		case "note":
+		case formNote:
 			return w.CreateNote(f.path, f.value, nil)
-		case "folder":
+		case formFolder:
 			return w.CreateFolder(f.path, f.value)
-		case "rename":
+		case formRename:
 			return w.Rename(f.path, f.value)
 		default:
 			return w.Move(f.path, f.value)
@@ -280,10 +280,10 @@ func (a *App) modals(c *ui.Context) {
 	}
 	if f := a.form; f != nil {
 		open := true
-		title := map[string]string{"note": "New note", "folder": "New folder", "rename": "Rename", "move": "Move"}[f.operation]
+		title := f.operation.title()
 		submit := false
 		a.dialog(c, &open, title, func() {
-			if f.operation == "move" {
+			if f.operation == formMove {
 				ui.Text(c, a.t("Destination folder")).FontSize(13).TextColor(s.muted)
 				options := []selectOption{{id: "", label: "/"}}
 				for _, dir := range a.snapshot.Folders {
@@ -300,12 +300,12 @@ func (a *App) modals(c *ui.Context) {
 				if a.actionButton(c, "Cancel", "cancel-path", "").Disabled(a.busy).Clicked() {
 					a.form = nil
 				}
-				if a.actionButton(c, "Confirm", "confirm-path", "primary").Disabled(a.busy || (f.operation != "move" && strings.TrimSpace(f.value) == "")).Clicked() {
+				if a.actionButton(c, "Confirm", "confirm-path", "primary").Disabled(a.busy || (f.operation != formMove && strings.TrimSpace(f.value) == "")).Clicked() {
 					submit = true
 				}
 			})
 		})
-		if submit && !a.busy && a.form != nil && (f.operation == "move" || strings.TrimSpace(f.value) != "") {
+		if submit && !a.busy && a.form != nil && (f.operation == formMove || strings.TrimSpace(f.value) != "") {
 			a.submitForm()
 		}
 		if !open && !a.busy {

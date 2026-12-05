@@ -302,7 +302,7 @@ func TestCreatePopupKeyboardAndOutsideDismissal(t *testing.T) {
 	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if a.popup != nil || a.form == nil || a.form.operation != "folder" {
+	if a.popup != nil || a.form == nil || a.form.operation != formFolder {
 		t.Fatal("keyboard did not choose New folder")
 	}
 	tt.Key(0, ui.KeyEscape)

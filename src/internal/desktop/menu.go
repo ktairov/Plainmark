@@ -86,7 +86,9 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 			})
 		}}
 	}
-	newForm := func(op string) func() { return func() { a.form = &pathForm{operation: op, path: a.activeFolder} } }
+	newForm := func(op formOperation) func() {
+		return func() { a.form = &pathForm{operation: op, path: a.activeFolder} }
+	}
 	recent := []*mygo.MenuItem{}
 	for _, path := range a.recent {
 		target := path
@@ -98,8 +100,8 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 		recent = append(recent, &mygo.MenuItem{Label: a.menuText("noRecentFolders"), Disabled: true})
 	}
 	file := []*mygo.MenuItem{
-		item("new-note", "newNote", "CmdOrCtrl+N", blocked || a.store == nil, newForm("note")),
-		item("new-folder", "newFolder", "CmdOrCtrl+Shift+N", blocked || a.store == nil, newForm("folder")),
+		item("new-note", "newNote", "CmdOrCtrl+N", blocked || a.store == nil, newForm(formNote)),
+		item("new-folder", "newFolder", "CmdOrCtrl+Shift+N", blocked || a.store == nil, newForm(formFolder)),
 		mygo.Separator(),
 		item("open-file", "openFile", "CmdOrCtrl+O", blocked, a.chooseFile),
 		item("open-folder", "openFolder", "CmdOrCtrl+Shift+O", blocked, a.chooseFolder),
@@ -163,8 +165,8 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 		item("copy-relative-path", "copyRelativePath", "", blocked || !hasNote, func() { mygo.Clipboard.WriteText(path) }),
 		item("reveal-note", "reveal", "", blocked || !hasNote, func() { a.pathAction(path, true) }),
 		mygo.Separator(),
-		item("rename", "rename", "", blocked || !hasNote, func() { a.form = &pathForm{operation: "rename", path: path, value: filepath.Base(path)} }),
-		item("move", "move", "", blocked || !hasNote, func() { a.form = &pathForm{operation: "move", path: path} }),
+		item("rename", "rename", "", blocked || !hasNote, func() { a.form = &pathForm{operation: formRename, path: path, value: filepath.Base(path)} }),
+		item("move", "move", "", blocked || !hasNote, func() { a.form = &pathForm{operation: formMove, path: path} }),
 		mygo.Separator(),
 		item("delete", "delete", "", blocked || !hasNote, func() { a.askDelete(path) }),
 	}

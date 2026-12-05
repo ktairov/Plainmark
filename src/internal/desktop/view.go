@@ -63,7 +63,7 @@ func (a *App) view(c *ui.Context) {
 		}
 	}
 	if root.Shortcut(ui.Cmd, ui.KeyN) && a.store != nil && !a.busy {
-		a.form = &pathForm{operation: "note", path: a.activeFolder}
+		a.form = &pathForm{operation: formNote, path: a.activeFolder}
 	}
 	if d := a.current(); d != nil && d.Tab.Mode == session.Preview && root.Shortcut(ui.Cmd, ui.KeyF) {
 		a.find()

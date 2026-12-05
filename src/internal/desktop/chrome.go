@@ -64,8 +64,8 @@ func (a *App) toolbar(c *ui.Context) {
 		a.bindPopup(c, folder, "workspace-menu", folders, false)
 		create := a.windowButton(c, "plus", "Create", "create").Role(ui.RoleMenuButton).Disabled(a.busy || a.store == nil)
 		a.bindPopup(c, create, "create-menu", []popupItem{
-			{label: a.contextText("newNote"), icon: "file-plus-2", action: func() { a.form = &pathForm{operation: "note", path: a.activeFolder} }},
-			{label: a.contextText("newFolder"), icon: "folder-plus", action: func() { a.form = &pathForm{operation: "folder", path: a.activeFolder} }},
+			{label: a.contextText("newNote"), icon: "file-plus-2", action: func() { a.form = &pathForm{operation: formNote, path: a.activeFolder} }},
+			{label: a.contextText("newFolder"), icon: "folder-plus", action: func() { a.form = &pathForm{operation: formFolder, path: a.activeFolder} }},
 		}, false)
 
 		d := a.current()

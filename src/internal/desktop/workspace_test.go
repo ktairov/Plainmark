@@ -246,7 +246,7 @@ func TestWorkspaceSwitchProtectsDrafts(t *testing.T) {
 }
 func TestFormCreatesAndTrashProtectsDraft(t *testing.T) {
 	a, _ := workspaceApp(t)
-	a.form = &pathForm{operation: "note", path: "folder", value: "new"}
+	a.form = &pathForm{operation: formNote, path: "folder", value: "new"}
 	a.submitForm()
 	if a.current().Tab.Note.Path != "folder/new.md" {
 		t.Fatal("new note did not open")

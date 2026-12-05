@@ -49,7 +49,47 @@ type pendingAction struct {
 	paths  []string
 	action func()
 }
-type pathForm struct{ operation, path, value string }
+
+// formOperation names the path dialog: create, rename, or move.
+type formOperation int
+
+const (
+	formNote formOperation = iota
+	formFolder
+	formRename
+	formMove
+)
+
+func (op formOperation) String() string {
+	switch op {
+	case formFolder:
+		return "folder"
+	case formRename:
+		return "rename"
+	case formMove:
+		return "move"
+	}
+	return "note"
+}
+
+// title is the dialog heading for the operation.
+func (op formOperation) title() string {
+	switch op {
+	case formFolder:
+		return "New folder"
+	case formRename:
+		return "Rename"
+	case formMove:
+		return "Move"
+	}
+	return "New note"
+}
+
+type pathForm struct {
+	operation formOperation
+	path      string
+	value     string
+}
 type noteRead struct{ newTab bool }
 
 type App struct {
