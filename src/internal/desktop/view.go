@@ -290,13 +290,7 @@ func (a *App) tabs(c *ui.Context) ui.Element {
 							a.closeTabs([]string{tab.Note.Path})
 						}
 						if m.Item(a.menuText("closeOtherTabs")).Disabled(a.busy || len(a.session.Tabs) < 2).Chosen() {
-							var paths []string
-							for _, t := range a.session.Tabs {
-								if t != tab {
-									paths = append(paths, t.Note.Path)
-								}
-							}
-							a.closeTabs(paths)
+							a.closeTabsExcept(tab.Note.Path)
 						}
 						if m.Item(a.menuText("closeAllTabs")).Chosen() {
 							a.closeTabs(a.allPaths())

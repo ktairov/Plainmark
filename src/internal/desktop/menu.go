@@ -201,15 +201,18 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 	}
 	return menus
 }
-func (a *App) closeOtherTabs() {
+
+// closeTabsExcept closes every tab whose note path differs from keep.
+func (a *App) closeTabsExcept(keep string) {
 	var paths []string
 	for _, tab := range a.session.Tabs {
-		if tab.Note.Path != a.session.Active {
+		if tab.Note.Path != keep {
 			paths = append(paths, tab.Note.Path)
 		}
 	}
 	a.closeTabs(paths)
 }
+func (a *App) closeOtherTabs() { a.closeTabsExcept(a.session.Active) }
 func (a *App) installMenu() {
 	if a.win == nil {
 		return
