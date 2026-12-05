@@ -94,6 +94,16 @@ func Open(root string) (*Workspace, error) {
 	return &Workspace{root: full}, nil
 }
 func (w *Workspace) Root() string { return w.root }
+
+// Parent returns the slash-separated parent path of a workspace-relative
+// path, or "" for a top-level entry.
+func Parent(path string) string {
+	p := filepath.ToSlash(filepath.Dir(path))
+	if p == "." {
+		return ""
+	}
+	return p
+}
 func IsMarkdown(path string) bool {
 	e := strings.ToLower(filepath.Ext(path))
 	return e == ".md" || e == ".mdx"
@@ -251,11 +261,7 @@ func (w *Workspace) Scan() (Snapshot, error) {
 		if err != nil {
 			return fmt.Errorf("scan %s: %w", path, err)
 		}
-		folder := filepath.ToSlash(filepath.Dir(path))
-		if folder == "." {
-			folder = ""
-		}
-		s.Notes = append(s.Notes, Entry{path, n.Title, folder, n.Headings, n.Revision.ModifiedMS, n.Size})
+		s.Notes = append(s.Notes, Entry{path, n.Title, Parent(path), n.Headings, n.Revision.ModifiedMS, n.Size})
 		return nil
 	})
 	return s, err

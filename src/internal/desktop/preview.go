@@ -13,6 +13,7 @@ import (
 	"plainmark/internal/preview"
 	"plainmark/internal/session"
 	"plainmark/internal/settings"
+	"plainmark/internal/workspace"
 )
 
 func (a *App) find() {
@@ -76,7 +77,7 @@ func (a *App) preview(c *ui.Context, d *Document) {
 		d.MD.Theme = a.readingTheme(c.Theme())
 		fitListMarkers(c, d.MD.Theme, d.listMarkerDigits)
 		if a.store != nil {
-			d.MD.LoadImage = markdown.FileImages(filepath.Join(a.store.Root(), filepath.FromSlash(parent(d.Tab.Note.Path))))
+			d.MD.LoadImage = markdown.FileImages(filepath.Join(a.store.Root(), filepath.FromSlash(workspace.Parent(d.Tab.Note.Path))))
 		}
 		d.MD.OnLink = func(href string) {
 			path, anchor, external, err := preview.ResolveLink(d.Tab.Note.Path, href)

@@ -1,7 +1,6 @@
 package desktop
 
 import (
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -132,13 +131,6 @@ func (a *App) matches(n workspace.Entry) bool {
 		text += " " + h.Text
 	}
 	return strings.Contains(strings.ToLower(text), q)
-}
-func parent(path string) string {
-	p := filepath.ToSlash(filepath.Dir(path))
-	if p == "." {
-		return ""
-	}
-	return p
 }
 func (a *App) noteRow(c *ui.Context, n workspace.Entry, pinned bool) ui.Element {
 	active := a.session.Active == n.Path

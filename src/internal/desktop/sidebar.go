@@ -102,7 +102,7 @@ func (a *App) buildSidebarRows() []sidebarRow {
 	filtered := strings.TrimSpace(a.query) != ""
 	for i := range a.snapshot.Folders {
 		f := &a.snapshot.Folders[i]
-		folders[parent(f.Path)] = append(folders[parent(f.Path)], f)
+		folders[workspace.Parent(f.Path)] = append(folders[workspace.Parent(f.Path)], f)
 	}
 	for i := range a.snapshot.Notes {
 		n := &a.snapshot.Notes[i]
@@ -114,7 +114,7 @@ func (a *App) buildSidebarRows() []sidebarRow {
 		} else {
 			notes[n.Folder] = append(notes[n.Folder], n)
 		}
-		for p := n.Folder; p != ""; p = parent(p) {
+		for p := n.Folder; p != ""; p = workspace.Parent(p) {
 			visible[p] = true
 		}
 	}
@@ -167,7 +167,7 @@ func (a *App) revealSidebarSelection() {
 		return
 	}
 	a.sidebarCollapsed = false
-	for folder := parent(path); folder != ""; folder = parent(folder) {
+	for folder := workspace.Parent(path); folder != ""; folder = workspace.Parent(folder) {
 		open := true
 		a.expanded[folder] = &open
 	}

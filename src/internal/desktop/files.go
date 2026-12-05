@@ -185,7 +185,7 @@ func (a *App) deleteConfirmed() {
 				}
 			}
 			if session.Under(a.activeFolder, path) {
-				a.activeFolder = parent(path)
+				a.activeFolder = workspace.Parent(path)
 			}
 			if err == nil {
 				a.snapshot = s
