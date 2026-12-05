@@ -130,12 +130,12 @@ func (a *App) cryptoModal(c *ui.Context) {
 	if f == nil {
 		return
 	}
-	open, submit := true, false
+	submit := false
 	title := "Encrypt selection"
 	if f.kind == decryptKind {
 		title = "Unlock encrypted block"
 	}
-	a.dialog(c, &open, title, func() {
+	closed := a.modalDialog(c, title, func() {
 		if f.kind == encryptKind {
 			ui.Text(c, a.t("The password cannot be recovered if you forget it.")).FontSize(16).LineHeight(1.5).TextColor(a.visual(c).secondary)
 		}
@@ -167,7 +167,7 @@ func (a *App) cryptoModal(c *ui.Context) {
 	if submit && !a.busy && a.crypto != nil {
 		a.submitCrypto()
 	}
-	if !open && !a.busy {
+	if closed && !a.busy {
 		a.closeCrypto()
 	}
 }

@@ -66,3 +66,11 @@ func (a *App) dialog(c *ui.Context, open *bool, title string, content func()) {
 		})
 	})
 }
+
+// modalDialog renders a dialog and reports whether it closed this frame, so
+// callers can clear their modal state without repeating the open-flag dance.
+func (a *App) modalDialog(c *ui.Context, title string, content func()) (closed bool) {
+	open := true
+	a.dialog(c, &open, title, content)
+	return !open
+}

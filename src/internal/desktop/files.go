@@ -243,8 +243,7 @@ func (a *App) saveCopy(d *Document) {
 func (a *App) modals(c *ui.Context) {
 	s := a.visual(c)
 	if p := a.pending; p != nil {
-		open := true
-		a.dialog(c, &open, "Unsaved changes", func() {
+		if a.modalDialog(c, "Unsaved changes", func() {
 			ui.Text(c, a.t("Save changed notes before continuing?")).FontSize(16).LineHeight(1.5).TextColor(s.secondary)
 			ui.Row(c).Wrap().FillWidth().Justify(ui.End).Gap(9).Margin(20, 0, 0, 0).Children(func() {
 				if a.actionButton(c, "Cancel", "cancel-unsaved", "").Disabled(a.busy).Clicked() {
@@ -258,16 +257,14 @@ func (a *App) modals(c *ui.Context) {
 					a.saveGuard(p)
 				}
 			})
-		})
-		if !open && !a.busy {
+		}) && !a.busy {
 			a.pending = nil
 		}
 	}
 	if f := a.form; f != nil {
-		open := true
 		title := f.operation.title()
 		submit := false
-		a.dialog(c, &open, title, func() {
+		closed := a.modalDialog(c, title, func() {
 			if f.operation == formMove {
 				ui.Text(c, a.t("Destination folder")).FontSize(13).TextColor(s.muted)
 				options := []selectOption{{id: "", label: "/"}}
@@ -293,13 +290,12 @@ func (a *App) modals(c *ui.Context) {
 		if submit && !a.busy && a.form != nil && (f.operation == formMove || strings.TrimSpace(f.value) != "") {
 			a.submitForm()
 		}
-		if !open && !a.busy {
+		if closed && !a.busy {
 			a.form = nil
 		}
 	}
 	if info := a.deleting; info != nil {
-		open := true
-		a.dialog(c, &open, "Move to Trash?", func() {
+		if a.modalDialog(c, "Move to Trash?", func() {
 			ui.Text(c, a.t("{name} — {count} nested files", "name", info.Name, "count", fmtCount(info.NestedFiles))).FontSize(16).LineHeight(1.5).TextColor(s.secondary)
 			ui.Row(c).FillWidth().Justify(ui.End).Gap(9).Margin(20, 0, 0, 0).Children(func() {
 				if a.actionButton(c, "Cancel", "cancel-trash", "").Disabled(a.busy).Clicked() {
@@ -309,8 +305,7 @@ func (a *App) modals(c *ui.Context) {
 					a.deleteConfirmed()
 				}
 			})
-		})
-		if !open && !a.busy {
+		}) && !a.busy {
 			a.deleting = nil
 		}
 	}
