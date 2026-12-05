@@ -16,24 +16,6 @@ import (
 	"plainmark/internal/workspace"
 )
 
-func modeName(mode session.Mode) string {
-	switch mode {
-	case session.Edit:
-		return "edit"
-	case session.Split:
-		return "split"
-	}
-	return "preview"
-}
-func modeValue(mode string) session.Mode {
-	switch mode {
-	case "edit":
-		return session.Edit
-	case "split":
-		return session.Split
-	}
-	return session.Preview
-}
 func (a *App) rememberRoot() {
 	if a.store == nil {
 		return
@@ -202,7 +184,8 @@ func (a *App) restoreRoot(loaded loadedWorkspace) {
 			if !ok {
 				continue
 			}
-			d := a.openTab(note, modeValue(tab.Mode))
+			mode, _ := session.ParseMode(tab.Mode)
+			d := a.openTab(note, mode)
 			d.Scroll.Y = tab.PreviewY
 			d.Code.GoTo(editor.Pos{Line: tab.CursorLine, Col: tab.CursorColumn})
 			y := tab.EditorY

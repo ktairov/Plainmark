@@ -16,6 +16,30 @@ const (
 	Split
 )
 
+// String names the mode for persistence and menu state.
+func (m Mode) String() string {
+	switch m {
+	case Edit:
+		return "edit"
+	case Split:
+		return "split"
+	}
+	return "preview"
+}
+
+// ParseMode resolves a stored mode name, reporting whether it was known.
+func ParseMode(name string) (Mode, bool) {
+	switch name {
+	case "edit":
+		return Edit, true
+	case "split":
+		return Split, true
+	case "preview":
+		return Preview, true
+	}
+	return Preview, false
+}
+
 type Tab struct {
 	Note     workspace.Note
 	Draft    string

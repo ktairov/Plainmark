@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"plainmark/internal/session"
 	"plainmark/internal/workspace"
 )
 
@@ -118,8 +119,8 @@ func (s *State) Normalize() {
 				continue
 			}
 			seen[tab.Path] = true
-			if !slices.Contains([]string{"preview", "edit", "split"}, tab.Mode) {
-				tab.Mode = "preview"
+			if _, ok := session.ParseMode(tab.Mode); !ok {
+				tab.Mode = session.Preview.String()
 			}
 			if !finite(float64(tab.PreviewY)) || tab.PreviewY < 0 {
 				tab.PreviewY = 0

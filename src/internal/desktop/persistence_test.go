@@ -171,7 +171,8 @@ func TestTabModesAndBothScrollPositionsSurviveRestart(t *testing.T) {
 		restored.Frame()
 		restored.Frame()
 		d := b.current()
-		if d.Tab.Mode != modeValue(saved.Mode) {
+		mode, _ := session.ParseMode(saved.Mode)
+		if d.Tab.Mode != mode {
 			t.Fatalf("%s: mode changed", saved.Path)
 		}
 		if d.pendingEditorY != nil || math.Abs(d.Code.ScrollY()-saved.EditorY) > 2 {

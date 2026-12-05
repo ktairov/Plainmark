@@ -8,6 +8,17 @@ import (
 func note(path, text string, revision int64) workspace.Note {
 	return workspace.Note{Path: path, Markdown: text, Revision: workspace.Revision{ModifiedMS: revision}}
 }
+func TestModeNamesRoundTrip(t *testing.T) {
+	for _, mode := range []Mode{Preview, Edit, Split} {
+		parsed, ok := ParseMode(mode.String())
+		if !ok || parsed != mode {
+			t.Errorf("round-trip failed for mode %d", mode)
+		}
+	}
+	if _, ok := ParseMode("bogus"); ok {
+		t.Error("ParseMode accepted an unknown name")
+	}
+}
 func TestSeparateDraftsExternalChangesAndSave(t *testing.T) {
 	s := &Session{}
 	a := s.Open(note("a.md", "first", 1), Split)

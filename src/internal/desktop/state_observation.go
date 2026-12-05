@@ -29,7 +29,7 @@ func (a *App) storedTab(tab *session.Tab) settings.StoredTab {
 	if d.pendingEditorY != nil {
 		y = *d.pendingEditorY
 	}
-	return settings.StoredTab{Path: tab.Note.Path, Mode: modeName(tab.Mode), PreviewY: d.Scroll.Y,
+	return settings.StoredTab{Path: tab.Note.Path, Mode: tab.Mode.String(), PreviewY: d.Scroll.Y,
 		EditorY: y, CursorLine: pos.Line, CursorColumn: pos.Col}
 }
 
