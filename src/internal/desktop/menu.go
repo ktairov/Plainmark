@@ -1,7 +1,6 @@
 package desktop
 
 import (
-	"fmt"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -22,39 +21,69 @@ var viewModes = [...]struct {
 	{"split", "split", "Alt+3", ui.Key3, session.Split},
 }
 
-func (a *App) syncMenu() {
-	if a.win == nil {
-		return
+// menuSignature lists every state the native menu depends on. Comparing it
+// avoids reinstalling the menu on unchanged frames; adding menu-affecting
+// state means adding a field here.
+type menuSignature struct {
+	busy             bool
+	hasStore         bool
+	active           string
+	dirty            bool
+	tabCount         int
+	mode             session.Mode
+	sidebarVisible   bool
+	recent           string
+	pending          bool
+	form             bool
+	modalOpen        bool // deleting, crypto, or settings dialog
+	cryptoOrSettings bool
+	selection        bool
+	dark             bool
+	language         string
+	colorMode        string
+	pinned           bool
+}
+
+func (a *App) menuSigFor() menuSignature {
+	sig := menuSignature{
+		busy:             a.busy,
+		hasStore:         a.store != nil,
+		tabCount:         len(a.session.Tabs),
+		mode:             session.Preview,
+		sidebarVisible:   a.sidebarVisible,
+		recent:           strings.Join(a.recent, "\x00"),
+		pending:          a.pending != nil,
+		form:             a.form != nil,
+		modalOpen:        a.deleting != nil || a.crypto != nil || a.settingsOpen,
+		cryptoOrSettings: a.crypto != nil || a.settingsOpen,
+		dark:             a.appearanceDark,
+		language:         a.language(),
+		colorMode:        a.preferences.ColorMode,
 	}
-	d := a.current()
-	active := ""
-	dirty := false
-	mode := session.Preview
-	if d != nil {
-		active = d.Tab.Note.Path
-		dirty = d.Tab.Dirty()
-		mode = d.Tab.Mode
-	}
-	selection := false
-	if d != nil {
+	if d := a.current(); d != nil {
+		sig.active = d.Tab.Note.Path
+		sig.dirty = d.Tab.Dirty()
+		sig.mode = d.Tab.Mode
+		sig.pinned = a.pinned()[d.Tab.Note.Path]
 		for _, s := range d.Code.Selections() {
 			if !s.Empty() {
-				selection = true
+				sig.selection = true
 				break
 			}
 		}
 	}
-	state := fmt.Sprintf("%t/%t/%s/%t/%d/%d/%t/%s/%t/%t/%t", a.busy, a.store != nil, active, dirty, len(a.session.Tabs), mode, a.sidebarVisible, strings.Join(a.recent, "\x00"), a.pending != nil, a.form != nil, a.deleting != nil || a.crypto != nil || a.settingsOpen)
-	state += fmt.Sprintf("/%t/%t", a.crypto != nil || a.settingsOpen, selection)
-	state += fmt.Sprintf("/%t", a.appearanceDark)
-	state += "/" + a.language() + "/" + a.preferences.ColorMode
-	if d != nil {
-		state += fmt.Sprintf("/%t", a.pinned()[d.Tab.Note.Path])
-	}
-	if state == a.menuState {
+	return sig
+}
+
+func (a *App) syncMenu() {
+	if a.win == nil {
 		return
 	}
-	a.menuState = state
+	sig := a.menuSigFor()
+	if sig == a.menuSig {
+		return
+	}
+	a.menuSig = sig
 	a.installMenu()
 }
 func (a *App) menuText(key string) string {
@@ -81,7 +110,7 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 				if !a.menuBlocked() {
 					a.closePopup()
 					fn()
-					a.menuState = "" // Restore checkmarks even when reselecting the current mode.
+					a.menuSig = menuSignature{} // Restore checkmarks even when reselecting the current mode.
 				}
 			})
 		}}

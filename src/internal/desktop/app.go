@@ -121,7 +121,7 @@ type App struct {
 	form                *pathForm
 	deleting            *workspace.TrashInfo
 	closeAllowed        bool
-	menuState           string
+	menuSig             menuSignature
 	run                 func(func())
 	trash               func(string) error
 	chooseSave          func(string) (string, error)
