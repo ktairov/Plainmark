@@ -195,14 +195,25 @@ func (a *App) async(work func() (func(), error)) {
 			if apply != nil {
 				apply()
 			}
-			if a.refreshNeeded && !a.busy {
-				a.refreshNeeded = false
-				a.refresh()
-			}
-			a.persistState()
-			a.pumpFiles()
+			a.settle()
 		})
 	})
+}
+
+// maybeRefresh starts a workspace rescan that a busy or reading frame deferred.
+func (a *App) maybeRefresh() {
+	if a.refreshNeeded && !a.busy && !a.readingNote {
+		a.refreshNeeded = false
+		a.refresh()
+	}
+}
+
+// settle finishes an operation that landed on the UI thread: refresh if
+// needed, persist state, and process queued file-open requests.
+func (a *App) settle() {
+	a.maybeRefresh()
+	a.persistState()
+	a.pumpFiles()
 }
 func (a *App) flush() {
 	for _, d := range a.docs {

@@ -87,14 +87,7 @@ func (a *App) navigateNote(path, anchor string, newTab bool) {
 			}
 			delete(a.noteReads, request)
 			a.readingNote = len(a.noteReads) > 0
-			defer func() {
-				if a.refreshNeeded && !a.readingNote {
-					a.refreshNeeded = false
-					a.refresh()
-				}
-				a.persistState()
-				a.pumpFiles()
-			}()
+			defer a.settle()
 			if err != nil {
 				a.plainStatus(err.Error())
 				return
