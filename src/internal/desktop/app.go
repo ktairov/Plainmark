@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -43,6 +44,8 @@ type Document struct {
 	lastQuery          string
 	lastMatch          int
 	searchRevision     uint64
+	searchRegex        *regexp.Regexp
+	searchQuery        string
 	scrolledRevision   uint64
 	Unlocked           map[string]string
 	unlockRevision     uint64

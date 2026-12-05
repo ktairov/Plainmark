@@ -218,17 +218,23 @@ func (a *App) readingTheme(theme *ui.Theme) *markdown.Theme {
 	}
 	return reading
 }
-func searchSpans(text, query string, theme *ui.Theme) []ui.Span {
-	if query == "" {
+
+// searchSpans highlights query matches in text. The compiled matcher is
+// reused across blocks and frames while the query stays unchanged.
+func (d *Document) searchSpans(text string, theme *ui.Theme) []ui.Span {
+	if d.Query == "" {
 		return []ui.Span{{Text: text}}
 	}
-	r, err := regexp.Compile("(?i)" + regexp.QuoteMeta(query))
-	if err != nil {
+	if d.searchQuery != d.Query {
+		d.searchRegex, _ = regexp.Compile("(?i)" + regexp.QuoteMeta(d.Query))
+		d.searchQuery = d.Query
+	}
+	if d.searchRegex == nil {
 		return []ui.Span{{Text: text}}
 	}
 	var spans []ui.Span
 	at := 0
-	for _, m := range r.FindAllStringIndex(text, 2000) {
+	for _, m := range d.searchRegex.FindAllStringIndex(text, 2000) {
 		if m[0] > at {
 			spans = append(spans, ui.Span{Text: text[at:m[0]]})
 		}

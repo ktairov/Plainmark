@@ -111,7 +111,7 @@ func (a *App) encryptedBlock(c *ui.Context, d *Document, payload string) {
 		return
 	}
 	ui.Column(c).Border(1, c.Theme().Border).Padding(12).Gap(8).Children(func() {
-		ui.RichText(c, searchSpans(plain, d.Query, c.Theme())...).Selectable()
+		ui.RichText(c, d.searchSpans(plain, c.Theme())...).Selectable()
 		if ui.Button(c, a.t("Lock")).Clicked() {
 			delete(d.Unlocked, payload)
 			d.unlockRevision++

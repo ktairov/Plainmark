@@ -49,7 +49,7 @@ func (a *App) previewCodeBlock(c *ui.Context, d *Document, b *markdown.CodeBlock
 				if text == "" {
 					text = " "
 				}
-				ui.RichText(c, searchSpans(text, d.Query, c.Theme())...).NoWrap()
+				ui.RichText(c, d.searchSpans(text, c.Theme())...).NoWrap()
 			})
 		})
 	})
