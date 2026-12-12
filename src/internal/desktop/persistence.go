@@ -130,6 +130,9 @@ func (a *App) requestQuit() {
 			return
 		}
 		a.guard(nil, func() { a.closeAllowed = true; a.persistState(); mygo.App.Quit() })
+		if !a.closeAllowed && a.dialogs.pending != nil && a.win != nil && !a.win.IsVisible() {
+			a.win.Show()
+		}
 	})
 }
 func (a *App) pumpFiles() {

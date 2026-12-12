@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"runtime"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -47,7 +48,22 @@ func Run(path string) error {
 	mygo.App.SetLocale(locale)
 	mygo.App.SetWindowStateStore(a)
 	a.appearance.nativeLocale = a.preferences.Language
-	mygo.App.OnOpenFile(func(path string) { a.update(func() { a.pendingFiles = append(a.pendingFiles, path); a.pumpFiles() }) })
+	mygo.App.OnOpenFile(func(path string) {
+		a.update(func() {
+			if a.win != nil && !a.win.IsVisible() {
+				a.win.Show()
+			}
+			a.pendingFiles = append(a.pendingFiles, path)
+			a.pumpFiles()
+		})
+	})
+	if runtime.GOOS == "darwin" {
+		mygo.App.OnActivate(func(hasVisibleWindows bool) {
+			if !hasVisibleWindows && a.win != nil && !a.closeAllowed {
+				a.win.Show()
+			}
+		})
+	}
 	var removeModeShortcuts func()
 	mygo.App.WhenReady(func() {
 		if writable {
@@ -71,6 +87,12 @@ func Run(path string) error {
 				return
 			}
 			e.PreventDefault()
+			if runtime.GOOS == "darwin" {
+				// Retain the single window and its editing session for Dock reopen.
+				a.closePopup()
+				a.win.Hide()
+				return
+			}
 			a.requestQuit()
 		})
 		mygo.App.OnBeforeQuit(func(e *mygo.QuitEvent) {
