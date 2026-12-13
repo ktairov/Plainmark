@@ -159,7 +159,7 @@ func (a *App) noteRow(c *ui.Context, n workspace.Entry, pinned bool) ui.Element 
 	if active {
 		row.Background(ui.Hex(a.palette(c.Theme().Dark).Selected))
 	} else if row.Hovered() {
-		row.Background(ui.Hex(a.palette(c.Theme().Dark).AccentSoft))
+		row.Background(sidebarHoverColor(c))
 	}
 	row.Tooltip(n.Path).Disabled(a.busy).Drag(fileDrag{n.Path})
 	context := a.pathPopup(c, row, n.Path, false)

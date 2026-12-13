@@ -68,10 +68,7 @@ func (d *Document) preparePreview() {
 func (a *App) preview(c *ui.Context, d *Document) {
 	d.preparePreview()
 	ui.Column(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
-		if ui.FindBar(c, &d.FindOpen, &d.Query, len(d.Matches), &d.Match).Changed() {
-			// A navigation request must reveal even a single match again.
-			d.searchRevision++
-		}
+		a.previewFindBar(c, d)
 		d.preparePreview()
 		a.math.Configure(&d.MD, c.Theme().Text, float32(a.preferences.ContentFontSize)*1.25)
 		d.MD.Theme = a.readingTheme(c.Theme())

@@ -272,6 +272,11 @@ func (a *App) sidebarSearch(c *ui.Context) {
 	})
 }
 
+func sidebarHoverColor(c *ui.Context) ui.Color {
+	t := c.Theme()
+	return t.Background.Mix(t.Text, .07)
+}
+
 func (a *App) sidebarRow(c *ui.Context, item sidebarRow) ui.Element {
 	if item.note != nil {
 		return a.noteRow(c, *item.note, item.pinned)
@@ -281,9 +286,13 @@ func (a *App) sidebarRow(c *ui.Context, item sidebarRow) ui.Element {
 		row := ui.ButtonBase(c).Key("workspace-root").Label(filepath.Base(a.store.Root())).Role(ui.RoleTreeItem).Expanded(open).
 			FillWidth().Height(36).Padding(0, 9).Gap(6).Radius(7).Justify(ui.Start).AlignItems(ui.Center)
 		ink := a.visual(c).muted
-		if a.nav.folder == "" || row.Hovered() {
+		selected := a.session.Active == "" && a.nav.folder == ""
+		if selected {
 			ink = c.Theme().Text
 			row.Background(ui.Hex(a.palette(c.Theme().Dark).AccentSoft))
+		} else if row.Hovered() {
+			ink = c.Theme().Text
+			row.Background(sidebarHoverColor(c))
 		}
 		row.Children(func() {
 			size := float32(a.preferences.TreeFontSize)
@@ -314,7 +323,8 @@ func (a *App) sidebarRow(c *ui.Context, item sidebarRow) ui.Element {
 		row.Expanded(expanded)
 	}
 	ink := a.visual(c).muted
-	if a.nav.folder == f.Path || row.Hovered() {
+	selected := a.session.Active == "" && a.nav.folder == f.Path
+	if selected || row.Hovered() {
 		ink = c.Theme().Text
 	}
 	row.TextColor(ink)
@@ -341,8 +351,10 @@ func (a *App) sidebarRow(c *ui.Context, item sidebarRow) ui.Element {
 		ui.Icon(c, icons.Get("folder")).Size(size, size)
 		ui.Text(c, f.Name).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
 	})
-	if a.nav.folder == f.Path || row.Hovered() {
+	if selected {
 		row.Background(ui.Hex(a.palette(c.Theme().Dark).AccentSoft))
+	} else if row.Hovered() {
+		row.Background(sidebarHoverColor(c))
 	}
 	context := a.pathPopup(c, row, f.Path, true)
 	if row.Clicked() && !context {
