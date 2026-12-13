@@ -67,8 +67,10 @@ func (d *Document) preparePreview() {
 }
 func (a *App) preview(c *ui.Context, d *Document) {
 	d.preparePreview()
+	width, _ := c.Size()
+	gutter := min(float32(80), width*.07)
 	ui.Column(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
-		a.previewFindBar(c, d)
+		a.previewFindBar(c, d, gutter)
 		d.preparePreview()
 		a.math.Configure(&d.MD, c.Theme().Text, float32(a.preferences.ContentFontSize)*1.25)
 		d.MD.Theme = a.readingTheme(c.Theme())
@@ -145,8 +147,7 @@ func (a *App) preview(c *ui.Context, d *Document) {
 			}
 			a.previewCodeBlock(c, d, b, search, compact)
 		}
-		width, _ := c.Size()
-		ui.Scroll(c).TrackScroll(&d.Scroll).Grow(1).FillWidth().Padding(24, min(float32(80), width*.07), 80).Children(func() {
+		ui.Scroll(c).TrackScroll(&d.Scroll).Grow(1).FillWidth().Padding(24, gutter, 80).Children(func() {
 			viewport := ui.Column(c).FillWidth().MinWidth(0).MaxWidth(float32(a.preferences.PreviewWidth)).AlignSelf(ui.Center)
 			tableWidth = viewport.LayoutBounds().W
 			services := c.Services()
