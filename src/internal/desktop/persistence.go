@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"slices"
 	"sort"
 
 	"github.com/egoist/mygo"
@@ -180,10 +181,12 @@ func prepareWorkspace(path string, roots map[string]settings.RootState) (loadedW
 	return loaded, nil
 }
 func (a *App) restoreRoot(loaded loadedWorkspace) {
+	skippedInvalidTab := false
 	if loaded.hasState {
 		for _, tab := range loaded.rootState.Tabs {
 			note, ok := loaded.notes[tab.Path]
 			if !ok {
+				skippedInvalidTab = skippedInvalidTab || slices.Contains(loaded.snapshot.InvalidNotes, tab.Path)
 				continue
 			}
 			mode, _ := session.ParseMode(tab.Mode)
@@ -213,6 +216,9 @@ func (a *App) restoreRoot(loaded loadedWorkspace) {
 		for _, n := range loaded.snapshot.Notes {
 			known[n.Path] = true
 		}
+		for _, path := range loaded.snapshot.InvalidNotes {
+			known[path] = true
+		}
 		pins := map[string]bool{}
 		for _, p := range loaded.rootState.Pinned {
 			if known[p] {
@@ -221,7 +227,7 @@ func (a *App) restoreRoot(loaded loadedWorkspace) {
 		}
 		a.nav.pins[loaded.store.Root()] = pins
 	}
-	if loaded.initial != nil && (loaded.explicit || !loaded.hasState) {
+	if loaded.initial != nil && (loaded.explicit || !loaded.hasState || (skippedInvalidTab && len(a.session.Tabs) == 0)) {
 		a.openTab(*loaded.initial, session.Preview)
 	}
 }

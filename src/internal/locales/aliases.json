@@ -1,4 +1,5 @@
 {
+  "File is not valid UTF-8. You can save a copy.": "ui.invalid_note_save_copy",
   "Skipped notes with invalid UTF-8: {paths}": "workspace.invalidNotes",
   "Cancel": "common.cancel",
   "Confirm": "common.confirm",

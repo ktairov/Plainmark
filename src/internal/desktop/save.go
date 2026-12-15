@@ -32,7 +32,10 @@ func (a *App) saveDocument(d *Document, force bool, done func(error)) {
 		saved, err := w.Save(n.Path, submitted, n.Revision, force)
 		if err != nil {
 			return func() {
-				if workspace.IsCode(err, "conflict") || errors.Is(err, os.ErrNotExist) {
+				if workspace.IsCode(err, "invalidText") {
+					d.Tab.MarkInvalid()
+				} else if workspace.IsCode(err, "conflict") || errors.Is(err, os.ErrNotExist) {
+					d.Tab.Invalid = false
 					d.Tab.Conflict = true
 					d.Tab.Removed = errors.Is(err, os.ErrNotExist)
 				}

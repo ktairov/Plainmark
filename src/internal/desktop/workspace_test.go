@@ -221,7 +221,7 @@ func TestExternalChangesAndDeletionKeepDirtyTabs(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.refresh()
-	if !second.Tab.Removed || second.Code.Buffer.String() != "# Local draft" {
+	if !second.Tab.Removed || second.Tab.Invalid || !second.Tab.Conflict || second.Code.Buffer.String() != "# Local draft" {
 		t.Fatal("deletion lost dirty tab")
 	}
 }
@@ -546,14 +546,14 @@ func TestRefreshWithInvalidMarkdownPreservesDraftAndUpdatesOtherNotes(t *testing
 	if first.Code.Buffer.String() != "# Updated" {
 		t.Fatal("refresh did not update the readable note")
 	}
-	if a.session.Find("b.md") != second.Tab || second.Tab.Removed || second.Code.Buffer.String() != "# Local draft" {
+	if a.session.Find("b.md") != second.Tab || second.Tab.Removed || !second.Tab.Invalid || !second.Tab.Conflict || second.Code.Buffer.String() != "# Local draft" {
 		t.Fatal("refresh lost the draft for the invalid note")
 	}
 	if err := os.WriteFile(filepath.Join(root, "b.md"), []byte("# Repaired"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	a.refresh()
-	if len(a.snapshot.InvalidNotes) != 0 || !second.Tab.Conflict || second.Code.Buffer.String() != "# Local draft" {
+	if len(a.snapshot.InvalidNotes) != 0 || second.Tab.Invalid || !second.Tab.Conflict || second.Code.Buffer.String() != "# Local draft" {
 		t.Fatal("refresh did not reindex the repaired note and preserve the draft")
 	}
 }
@@ -578,4 +578,18 @@ func TestDeleteConfirmationCannotCrossWorkspaces(t *testing.T) {
 		return nil
 	}
 	a.deleteConfirmed()
+}
+
+func TestInvalidOnlyRestoredTabFallsBackAndKeepsPin(t *testing.T) {
+	a, root := workspaceApp(t)
+	a.pinned()["a.md"] = true
+	if err := os.WriteFile(filepath.Join(root, "a.md"), []byte{0xff}, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.load(root); err != nil {
+		t.Fatal(err)
+	}
+	if a.session.Active != "b.md" || !a.pinned()["a.md"] {
+		t.Fatal("restoration did not open a readable note and keep the pin")
+	}
 }

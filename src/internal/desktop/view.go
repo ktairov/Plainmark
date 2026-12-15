@@ -228,15 +228,17 @@ func (a *App) documentContent(c *ui.Context) {
 			message := "File changed on disk. Your draft is kept."
 			if d.Tab.Removed {
 				message = "File was removed. Your draft is kept."
+			} else if d.Tab.Invalid {
+				message = "File is not valid UTF-8. You can save a copy."
 			}
 			ui.Text(c, a.t(message))
-			if ui.Button(c, a.t("Reload")).Disabled(a.busy || d.Tab.Removed).Clicked() {
+			if ui.Button(c, a.t("Reload")).Disabled(a.busy || d.Tab.Removed || d.Tab.Invalid).Clicked() {
 				a.reload(d)
 			}
 			if ui.Button(c, a.t("Save copy")).Disabled(a.busy).Clicked() {
 				a.saveCopy(d)
 			}
-			if ui.Button(c, a.t("Overwrite")).Disabled(a.busy || d.Tab.Removed).Clicked() {
+			if ui.Button(c, a.t("Overwrite")).Disabled(a.busy || d.Tab.Removed || d.Tab.Invalid).Clicked() {
 				a.saveDocument(d, true, nil)
 			}
 		})

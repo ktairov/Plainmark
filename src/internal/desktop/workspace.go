@@ -147,6 +147,7 @@ func (a *App) refresh() {
 			return nil, err
 		}
 		found := map[string]*workspace.Note{}
+		var invalidTabs []string
 		for _, path := range paths {
 			n, err := w.Read(path)
 			switch {
@@ -155,7 +156,7 @@ func (a *App) refresh() {
 			case errors.Is(err, os.ErrNotExist):
 				found[path] = nil
 			case workspace.IsCode(err, "invalidText"):
-				// Leave the path absent so refresh keeps the last readable buffer.
+				invalidTabs = append(invalidTabs, path)
 			default:
 				return nil, err
 			}
@@ -163,6 +164,11 @@ func (a *App) refresh() {
 		return func() {
 			a.flush()
 			a.snapshot = s
+			for _, path := range invalidTabs {
+				if tab := a.session.Find(path); tab != nil {
+					tab.MarkInvalid()
+				}
+			}
 			for _, path := range paths {
 				if n, ok := found[path]; ok && a.session.External(path, n) {
 					t := a.session.Find(path)

@@ -47,6 +47,7 @@ type Tab struct {
 	External *workspace.Note
 	Conflict bool
 	Removed  bool
+	Invalid  bool
 }
 
 func Normalize(s string) string { return strings.ReplaceAll(s, "\r\n", "\n") }
@@ -156,14 +157,24 @@ func (s *Session) Remap(from, to string) {
 
 // External replaces a clean document, but preserves a dirty one and records a
 // conflict. Return true only when the editor should load the new disk content.
+func (t *Tab) MarkInvalid() {
+	t.Conflict = true
+	t.Invalid = true
+	t.Removed = false
+}
+
 func (s *Session) External(path string, n *workspace.Note) bool {
 	t := s.Find(path)
 	if t == nil {
 		return false
 	}
 	if n != nil && n.Revision == t.Note.Revision {
+		if t.Invalid {
+			t.Invalid, t.Conflict = false, false
+		}
 		return false
 	}
+	t.Invalid = false
 	if t.Dirty() {
 		t.External = n
 		t.Conflict = true
@@ -186,6 +197,7 @@ func (t *Tab) Saved(n workspace.Note, submitted string) {
 	t.External = nil
 	t.Conflict = false
 	t.Removed = false
+	t.Invalid = false
 	// Draft may have advanced while the submitted revision was on its way to
 	// disk. Never replace it with submitted or incorrectly mark it clean.
 }
