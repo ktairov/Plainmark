@@ -270,3 +270,31 @@ func TestEncryptSelectionOneUndoAndStaleSelection(t *testing.T) {
 		t.Fatal("stale selection was overwritten")
 	}
 }
+
+func TestPreviewFindDistinguishesExactLimitFromTruncation(t *testing.T) {
+	a, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.preferences.Language = "en"
+	code := strings.Repeat("needle\n", 2000)
+	a.setDocument("limit.md", []byte("~~~\n"+code+"~~~\n"))
+	d := a.current()
+	d.Tab.Mode = session.Preview
+	d.FindOpen, d.Query = true, "needle"
+	tt := ui.NewTester(a.view, 1000, 620)
+	if _, ok := tt.Find("1 of 2,000"); !ok || d.matchesTruncated || len(d.Matches) != 2000 {
+		t.Fatalf("exactly 2000 matches should display an exact count: got %d, truncated=%t", len(d.Matches), d.matchesTruncated)
+	}
+
+	d.Code.Buffer.Set("~~~\n" + code + "needle\n~~~\n")
+	tt.Frame()
+	if _, ok := tt.Find("1 of 2,000+"); !ok || !d.matchesTruncated || len(d.Matches) != 2000 {
+		t.Fatal("more than 2000 matches should display a truncated count")
+	}
+	a.preferences.Language = "ru"
+	tt.Frame()
+	if _, ok := tt.Find("1 из 2\u00a0000+"); !ok {
+		t.Fatal("truncated count was not localized")
+	}
+}

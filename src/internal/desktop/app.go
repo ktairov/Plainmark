@@ -34,6 +34,7 @@ type Document struct {
 	Query              string
 	Match              int
 	Matches            []preview.Match
+	matchesTruncated   bool
 	lastQuery          string
 	lastMatch          int
 	searchRevision     uint64

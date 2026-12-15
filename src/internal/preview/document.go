@@ -112,9 +112,14 @@ type Match struct {
 	Start, End, Line int
 	Kind             string
 }
+
+// FindMatchLimit bounds the number of matches retained and highlighted.
+const FindMatchLimit = 2000
+
 type Prepared struct {
-	Markdown string
-	Matches  []Match
+	Markdown  string
+	Matches   []Match
+	Truncated bool
 }
 type mapped struct {
 	start, end, node int
@@ -191,7 +196,11 @@ func Prepare(clean, query string, current int, unlocked map[string]string) Prepa
 	if err != nil {
 		return result
 	}
-	ranges := matcher.FindAllStringIndex(visible.String(), 2000)
+	ranges := matcher.FindAllStringIndex(visible.String(), FindMatchLimit+1)
+	if len(ranges) > FindMatchLimit {
+		result.Truncated = true
+		ranges = ranges[:FindMatchLimit]
+	}
 	var highlights []edit
 	for index, r := range ranges {
 		if r[0] >= len(mapping) || r[1] <= r[0] {

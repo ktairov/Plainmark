@@ -52,7 +52,11 @@ func (a *App) previewFindBar(c *ui.Context, d *Document, gutter float32) {
 			if d.Query != "" {
 				status := label("noMatches")
 				if count > 0 {
-					status = locales.Catalog.Format(locale, "mygo.matches", map[string]any{"current": d.Match + 1, "total": count})
+					key := "mygo.matches"
+					if d.matchesTruncated {
+						key = "mygo.matchesMore"
+					}
+					status = locales.Catalog.Format(locale, key, map[string]any{"current": d.Match + 1, "total": count})
 				}
 				ink := a.visual(c).muted
 				if c.Preferences().HighContrast {

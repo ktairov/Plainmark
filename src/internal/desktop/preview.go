@@ -48,7 +48,7 @@ func (d *Document) preparePreview() {
 			d.Match = 0
 		}
 		prepared := preview.Prepare(d.cleanSource, query, d.Match, d.Unlocked)
-		d.previewSource, d.Matches = prepared.Markdown, prepared.Matches
+		d.previewSource, d.Matches, d.matchesTruncated = prepared.Markdown, prepared.Matches, prepared.Truncated
 		if len(d.Matches) > 0 {
 			d.Match = min(max(0, d.Match), len(d.Matches)-1)
 		} else {
@@ -234,7 +234,7 @@ func (d *Document) searchSpans(text string, theme *ui.Theme) []ui.Span {
 	}
 	var spans []ui.Span
 	at := 0
-	for _, m := range d.searchRegex.FindAllStringIndex(text, 2000) {
+	for _, m := range d.searchRegex.FindAllStringIndex(text, preview.FindMatchLimit) {
 		if m[0] > at {
 			spans = append(spans, ui.Span{Text: text[at:m[0]]})
 		}
