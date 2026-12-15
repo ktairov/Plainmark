@@ -38,13 +38,6 @@ func (a *App) pathItems(path string, folder bool) []popupItem {
 	}
 	return items
 }
-func (a *App) pathMenu(m *ui.Menu, path string, folder bool) {
-	for _, item := range a.pathItems(path, folder) {
-		if m.Item(item.label).Disabled(item.disabled).Chosen() {
-			item.action()
-		}
-	}
-}
 func (a *App) pathPopup(c *ui.Context, row ui.Element, path string, folder bool) bool {
 	return a.bindPopup(c, row, "context:"+path, a.pathItems(path, folder), true)
 }

@@ -195,57 +195,46 @@ func TestViewModeShortcuts(t *testing.T) {
 	}
 }
 
-func TestContextMenusMatchOriginalAndOpenNewTab(t *testing.T) {
+func TestSidebarContextMenusAndOpenNewTab(t *testing.T) {
 	a, _ := workspaceApp(t)
-	path, folder := "b.md", false
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Box(c).Size(200, 40).Label("target").ContextMenu(func(m *ui.Menu) { a.pathMenu(m, path, folder) })
-	}, 400, 300)
+	tt := ui.NewTester(a.view, 1220, 820)
 	tt.Frame()
-	if err := tt.RightClick("target"); err != nil {
-		t.Fatal(err)
+	openMenu := func(target string, want ...string) {
+		t.Helper()
+		if err := tt.RightClick(target); err != nil {
+			t.Fatal(err)
+		}
+		if a.dialogs.popup == nil {
+			t.Fatalf("no context menu for %q", target)
+		}
+		var got []string
+		for _, item := range a.dialogs.popup.items {
+			got = append(got, item.label)
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("context menu for %q: got %q, want %q", target, got, want)
+		}
 	}
-	want := []string{"Copy path", "Open in new tab", "Pin", "Rename", "Move", "Move to Trash…"}
-	if got := tt.Menu(); !slices.Equal(got, want) {
-		t.Fatalf("note context: %q", got)
-	}
-	if err := tt.ChooseMenuItem("Open in new tab"); err != nil {
-		t.Fatal(err)
-	}
-	if len(a.session.Tabs) != 2 || a.session.Active != "b.md" {
-		t.Fatal("context navigation replaced the current tab")
-	}
-	if err := tt.RightClick("target"); err != nil {
-		t.Fatal(err)
-	}
-	if err := tt.ChooseMenuItem("Pin"); err != nil {
+	openMenu("Second", "Copy path", "Open in new tab", "Pin", "Rename", "Move", "Move to Trash…")
+	if err := tt.Click("Pin"); err != nil {
 		t.Fatal(err)
 	}
 	if !a.pinned()["b.md"] {
 		t.Fatal("pin action failed")
 	}
-	if err := tt.RightClick("target"); err != nil {
+	openMenu("Second", "Copy path", "Open in new tab", "Unpin", "Rename", "Move", "Move to Trash…")
+	tt.Key(0, ui.KeyEscape)
+	openMenu("folder", "New note", "New folder", "Rename", "Move", "Move to Trash…")
+	tt.Key(0, ui.KeyEscape)
+	rootItems := a.pathItems("", true)
+	if len(rootItems) != 2 || rootItems[0].label != "New note" || rootItems[1].label != "New folder" {
+		t.Fatal("unexpected workspace root actions")
+	}
+	openMenu("Second", "Copy path", "Open in new tab", "Unpin", "Rename", "Move", "Move to Trash…")
+	if err := tt.Click("Open in new tab"); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(tt.Menu(), "Unpin") {
-		t.Fatal("pin label did not change")
-	}
-	tt.CloseMenu()
-	path, folder = "folder", true
-	tt.Frame()
-	if err := tt.RightClick("target"); err != nil {
-		t.Fatal(err)
-	}
-	if got := tt.Menu(); !slices.Equal(got, []string{"New note", "New folder", "Rename", "Move", "Move to Trash…"}) {
-		t.Fatalf("folder context: %q", got)
-	}
-	tt.CloseMenu()
-	path, folder = "", true
-	tt.Frame()
-	if err := tt.RightClick("target"); err != nil {
-		t.Fatal(err)
-	}
-	if got := tt.Menu(); !slices.Equal(got, []string{"New note", "New folder"}) {
-		t.Fatalf("root context: %q", got)
+	if len(a.session.Tabs) != 2 || a.session.Active != "b.md" {
+		t.Fatal("context navigation replaced the current tab")
 	}
 }
