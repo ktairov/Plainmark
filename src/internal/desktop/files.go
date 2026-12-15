@@ -137,7 +137,7 @@ func (a *App) movePath(path, to string) {
 // tabsUnder lists the open notes inside path, used to guard and close a
 // subtree before delete operations.
 func (a *App) tabsUnder(path string) []string {
-	var paths []string
+	paths := []string{}
 	for _, t := range a.session.Tabs {
 		if session.Under(t.Note.Path, path) {
 			paths = append(paths, t.Note.Path)

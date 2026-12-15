@@ -593,3 +593,12 @@ func TestInvalidOnlyRestoredTabFallsBackAndKeepsPin(t *testing.T) {
 		t.Fatal("restoration did not open a readable note and keep the pin")
 	}
 }
+
+func TestDeleteClosedNoteDoesNotGuardUnrelatedDraft(t *testing.T) {
+	a, _ := workspaceApp(t)
+	a.current().Code.Buffer.Set("unrelated draft")
+	a.askDelete("folder/child.md")
+	if a.dialogs.pending != nil || a.dialogs.deleting == nil {
+		t.Fatal("confirmation should only guard drafts under the deletion target")
+	}
+}
