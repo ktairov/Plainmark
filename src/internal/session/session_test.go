@@ -37,7 +37,7 @@ func TestSeparateDraftsExternalChangesAndSave(t *testing.T) {
 		t.Fatal("clean document did not update")
 	}
 	a.Draft = "newer draft"
-	a.Saved(note("a.md", "draft", 3), "draft")
+	a.Saved(note("a.md", "draft", 3))
 	if !a.Dirty() || a.Draft != "newer draft" || a.Conflict {
 		t.Fatal("in-flight save lost newer draft")
 	}
@@ -68,5 +68,15 @@ func TestRemapReorderAndClose(t *testing.T) {
 	s.Close([]string{"moved/b.md", "c.md"})
 	if len(s.Tabs) != 0 || s.Active != "" {
 		t.Fatal("close all failed")
+	}
+}
+
+func TestDirtyComparesAgainstNormalizedDiskText(t *testing.T) {
+	tab := Tab{Note: workspace.Note{Markdown: "first\r\n\r\nlast\r"}}
+	for _, draft := range []string{"first\n\nlast\r", "first\r\n\r\nlast\r", "first", "first\n\nchanged", "first\n\nlast"} {
+		tab.Draft = draft
+		if got, want := tab.Dirty(), draft != Normalize(tab.Note.Markdown); got != want {
+			t.Fatalf("Dirty() for %q = %v, want %v", draft, got, want)
+		}
 	}
 }

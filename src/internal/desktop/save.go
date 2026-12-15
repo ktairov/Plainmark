@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 
-	"plainmark/internal/session"
 	"plainmark/internal/workspace"
 )
 
@@ -46,7 +45,7 @@ func (a *App) saveDocument(d *Document, force bool, done func(error)) {
 		}
 		return func() {
 			a.flush()
-			d.Tab.Saved(saved, session.Normalize(submitted))
+			d.Tab.Saved(saved)
 			d.Unlocked = map[string]string{}
 			d.unlockRevision++
 			for i := range a.snapshot.Notes {
@@ -57,7 +56,7 @@ func (a *App) saveDocument(d *Document, force bool, done func(error)) {
 					a.nav.revision++
 				}
 			}
-			if d.Code.Buffer.String() == session.Normalize(submitted) {
+			if !d.Tab.Dirty() {
 				d.Code.Buffer.MarkSaved()
 			}
 			a.savedStatus(n.Path)

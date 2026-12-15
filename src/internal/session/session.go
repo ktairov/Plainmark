@@ -50,7 +50,19 @@ type Tab struct {
 }
 
 func Normalize(s string) string { return strings.ReplaceAll(s, "\r\n", "\n") }
-func (t *Tab) Dirty() bool      { return t.Draft != Normalize(t.Note.Markdown) }
+func (t *Tab) Dirty() bool {
+	draft, original := t.Draft, t.Note.Markdown
+	for {
+		start, rest, found := strings.Cut(original, "\r\n")
+		if !found {
+			return draft != original
+		}
+		if len(draft) <= len(start) || !strings.HasPrefix(draft, start) || draft[len(start)] != '\n' {
+			return true
+		}
+		draft, original = draft[len(start)+1:], rest
+	}
+}
 
 type Session struct {
 	Tabs   []*Tab
@@ -151,14 +163,14 @@ func (s *Session) Remap(from, to string) {
 	s.Active = Remap(s.Active, from, to)
 }
 
-// External replaces a clean document, but preserves a dirty one and records a
-// conflict. Return true only when the editor should load the new disk content.
 func (t *Tab) MarkInvalid() {
 	t.Conflict = true
 	t.Invalid = true
 	t.Removed = false
 }
 
+// External replaces a clean document, but preserves a dirty one and records a
+// conflict. Return true only when the editor should load the new disk content.
 func (s *Session) External(path string, n *workspace.Note) bool {
 	t := s.Find(path)
 	if t == nil {
@@ -186,11 +198,11 @@ func (s *Session) External(path string, n *workspace.Note) bool {
 	t.Removed = false
 	return true
 }
-func (t *Tab) Saved(n workspace.Note, submitted string) {
+
+// Saved advances the disk version while preserving any edits made during the save.
+func (t *Tab) Saved(n workspace.Note) {
 	t.Note = n
 	t.Conflict = false
 	t.Removed = false
 	t.Invalid = false
-	// Draft may have advanced while the submitted revision was on its way to
-	// disk. Never replace it with submitted or incorrectly mark it clean.
 }
