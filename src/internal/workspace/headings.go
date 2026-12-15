@@ -37,26 +37,26 @@ func DisplayTitle(src string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-func headingLine(line string) (Heading, bool) {
+func headingLine(line string) (string, bool) {
 	s := strings.TrimLeftFunc(line, unicode.IsSpace)
 	n := 0
 	for n < len(s) && s[n] == '#' {
 		n++
 	}
 	if n == 0 || n > 6 {
-		return Heading{}, false
+		return "", false
 	}
 	text := strings.TrimSpace(strings.TrimRight(strings.TrimSpace(s[n:]), "#"))
 	// Scan retains headings after dropping Note.Markdown. A substring here
 	// would otherwise keep the entire note body alive in the workspace index.
-	return Heading{n, strings.Clone(text)}, text != ""
+	return strings.Clone(text), text != ""
 }
 
 // Retain the current app's ATX heading metadata contract, including its fallback
 // for malformed/non-CommonMark headings; setext rendering remains MyGo's job.
-func ParseHeadings(src string) []Heading {
+func ParseHeadings(src string) []string {
 	d := parser.Parse(src)
-	out := []Heading{}
+	out := []string{}
 	for i := 1; i < d.Len(); i++ {
 		b := d.Block(i)
 		if b.Kind != parser.Heading {
@@ -79,13 +79,13 @@ func ParseHeadings(src string) []Heading {
 	}
 	return out
 }
-func TitleFor(path, src string, headings []Heading) string {
+func TitleFor(path, src string, headings []string) string {
 	if len(headings) > 0 {
-		return DisplayTitle(headings[0].Text)
+		return DisplayTitle(headings[0])
 	}
 	for _, line := range strings.Split(src, "\n") {
 		if h, ok := headingLine(line); ok {
-			return DisplayTitle(h.Text)
+			return DisplayTitle(h)
 		}
 	}
 	stem := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))

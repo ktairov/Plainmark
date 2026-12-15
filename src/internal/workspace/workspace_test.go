@@ -28,7 +28,7 @@ func fixture(t *testing.T) *Workspace {
 }
 func TestHeadingsAndTitles(t *testing.T) {
 	got := ParseHeadings("# One\n## Two\n\n```md\n# Not a heading\n```")
-	if !reflect.DeepEqual(got, []Heading{{1, "One"}, {2, "Two"}}) {
+	if !reflect.DeepEqual(got, []string{"One", "Two"}) {
 		t.Fatal(got)
 	}
 	for _, tc := range []struct{ in, want string }{
@@ -231,7 +231,7 @@ func TestTrashInfoAndDelegation(t *testing.T) {
 		t.Fatal(err)
 	}
 	info, err := w.TrashInfo("folder")
-	if err != nil || info.NestedFiles != 2 || !info.IsDirectory {
+	if err != nil || info.NestedFiles != 2 {
 		t.Fatalf("%+v %v", info, err)
 	}
 	called := false

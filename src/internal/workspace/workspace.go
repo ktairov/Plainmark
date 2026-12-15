@@ -24,32 +24,24 @@ func (e *Error) Error() string           { return e.Message }
 func fail(code, msg string) error        { return &Error{code, msg} }
 func IsCode(err error, code string) bool { var e *Error; return errors.As(err, &e) && e.Code == code }
 
-type Heading struct {
-	Level int    `json:"level"`
-	Text  string `json:"text"`
-}
-
 // Revision includes content identity so a same-timestamp external write is
-// detected too. The millisecond timestamp is retained for old behavior/UI.
+// detected too. Saves use the timestamp to keep revisions increasing.
 type Revision struct {
 	ModifiedMS int64  `json:"modified_ms"`
 	Hash       string `json:"hash"`
 }
 type Note struct {
-	Path     string    `json:"path"`
-	Title    string    `json:"title"`
-	Markdown string    `json:"markdown"`
-	Headings []Heading `json:"headings"`
-	Revision Revision  `json:"revision"`
-	Size     int64     `json:"size"`
+	Path     string   `json:"path"`
+	Title    string   `json:"title"`
+	Markdown string   `json:"markdown"`
+	Headings []string `json:"headings"`
+	Revision Revision `json:"revision"`
 }
 type Entry struct {
-	Path       string
-	Title      string
-	Folder     string
-	Headings   []Heading
-	ModifiedMS int64
-	Size       int64
+	Path     string
+	Title    string
+	Folder   string
+	Headings []string
 }
 type Folder struct {
 	Path string
@@ -83,7 +75,6 @@ type TrashInfo struct {
 	Path        string
 	Name        string
 	NestedFiles int
-	IsDirectory bool
 }
 
 type Workspace struct {
@@ -238,7 +229,7 @@ func (w *Workspace) read(path string) (Note, error) {
 	}
 	src := string(data)
 	heads := ParseHeadings(src)
-	return Note{Path: path, Title: TitleFor(path, src, heads), Markdown: src, Headings: heads, Revision: revision(data, info), Size: int64(len(data))}, nil
+	return Note{Path: path, Title: TitleFor(path, src, heads), Markdown: src, Headings: heads, Revision: revision(data, info)}, nil
 }
 func (w *Workspace) Read(path string) (Note, error) {
 	w.mu.Lock()
@@ -277,7 +268,7 @@ func (w *Workspace) Scan() (Snapshot, error) {
 		if err != nil {
 			return fmt.Errorf("scan %s: %w", path, err)
 		}
-		s.Notes = append(s.Notes, Entry{path, n.Title, Parent(path), n.Headings, n.Revision.ModifiedMS, n.Size})
+		s.Notes = append(s.Notes, Entry{Path: path, Title: n.Title, Folder: Parent(path), Headings: n.Headings})
 		return nil
 	})
 	return s, err

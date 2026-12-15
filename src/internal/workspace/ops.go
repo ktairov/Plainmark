@@ -194,7 +194,7 @@ func (w *Workspace) TrashInfo(path string) (TrashInfo, error) {
 	if err != nil {
 		return TrashInfo{}, err
 	}
-	t := TrashInfo{Path: path, Name: filepath.Base(full), IsDirectory: info.IsDir()}
+	t := TrashInfo{Path: path, Name: filepath.Base(full)}
 	if info.IsDir() {
 		err = filepath.WalkDir(full, func(_ string, d fs.DirEntry, err error) error {
 			if err != nil {

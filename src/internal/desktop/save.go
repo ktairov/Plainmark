@@ -51,8 +51,6 @@ func (a *App) saveDocument(d *Document, force bool, done func(error)) {
 				if entry.Path == saved.Path {
 					entry.Title = saved.Title
 					entry.Headings = saved.Headings
-					entry.ModifiedMS = saved.Revision.ModifiedMS
-					entry.Size = saved.Size
 					a.nav.revision++
 				}
 			}

@@ -127,7 +127,7 @@ func (a *App) matches(n workspace.Entry) bool {
 	}
 	text := n.Path + " " + n.Title + " " + n.Folder
 	for _, h := range n.Headings {
-		text += " " + h.Text
+		text += " " + h
 	}
 	return strings.Contains(strings.ToLower(text), q)
 }

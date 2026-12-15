@@ -10,12 +10,12 @@ import (
 func TestHeadingMetadataDoesNotRetainNoteBody(t *testing.T) {
 	source := "# Short title\n\n" + strings.Repeat("x", 1<<20)
 	headings := ParseHeadings(source)
-	if len(headings) != 1 || headings[0].Text != "Short title" {
+	if len(headings) != 1 || headings[0] != "Short title" {
 		t.Fatal("heading changed")
 	}
 	start := uintptr(unsafe.Pointer(unsafe.StringData(source)))
 	for _, heading := range headings {
-		address := uintptr(unsafe.Pointer(unsafe.StringData(heading.Text)))
+		address := uintptr(unsafe.Pointer(unsafe.StringData(heading)))
 		if address >= start && address < start+uintptr(len(source)) {
 			t.Fatal("small heading still retains the complete Markdown backing string")
 		}
@@ -43,6 +43,6 @@ func BenchmarkHeadingMetadataRetention8MB(b *testing.B) {
 	b.ReportMetric(float64(retained), "retained-B")
 }
 
-func largeNoteHeadings() []Heading {
+func largeNoteHeadings() []string {
 	return ParseHeadings("# Short title\n\n" + strings.Repeat("x", 8<<20))
 }
