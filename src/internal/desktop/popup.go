@@ -49,7 +49,7 @@ func (a *App) bindPopup(c *ui.Context, anchor ui.Element, id string, items []pop
 				x, y = r.X+px, r.Y+py
 			}
 		}
-		a.dialogs.popup = &popupState{id: id, x: x, y: y, items: items, seen: true, focusFirst: true, inDialog: a.dialogs.settingsOpen || a.dialogs.form != nil || a.dialogs.crypto != nil || a.dialogs.pending != nil || a.dialogs.deleting != nil}
+		a.dialogs.popup = &popupState{id: id, x: x, y: y, items: items, seen: true, focusFirst: true, inDialog: a.dialogs.modalOpen()}
 	}
 	if a.dialogs.popup != nil && a.dialogs.popup.id == id {
 		a.dialogs.popup.items = items
@@ -63,7 +63,7 @@ func (a *App) drawPopup(c *ui.Context) {
 	if p == nil {
 		return
 	}
-	if !p.seen || a.busy || p.inDialog != (a.dialogs.settingsOpen || a.dialogs.form != nil || a.dialogs.crypto != nil || a.dialogs.pending != nil || a.dialogs.deleting != nil) {
+	if !p.seen || a.busy || p.inDialog != a.dialogs.modalOpen() {
 		a.closePopup()
 		return
 	}

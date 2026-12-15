@@ -26,42 +26,35 @@ var viewModes = [...]struct {
 // avoids reinstalling the menu on unchanged frames; adding menu-affecting
 // state means adding a field here.
 type menuSignature struct {
-	busy             bool
-	hasStore         bool
-	active           string
-	dirty            bool
-	tabCount         int
-	mode             session.Mode
-	sidebarVisible   bool
-	contentFontSize  int
-	recent           string
-	pending          bool
-	form             bool
-	modalOpen        bool // deleting, crypto, or settings dialog
-	cryptoOrSettings bool
-	selection        bool
-	dark             bool
-	language         string
-	colorMode        string
-	pinned           bool
+	blocked bool
+
+	hasStore        bool
+	active          string
+	dirty           bool
+	tabCount        int
+	mode            session.Mode
+	sidebarVisible  bool
+	contentFontSize int
+	recent          string
+	selection       bool
+	dark            bool
+	language        string
+	colorMode       string
+	pinned          bool
 }
 
 func (a *App) menuSigFor() menuSignature {
 	sig := menuSignature{
-		busy:             a.busy,
-		hasStore:         a.store != nil,
-		tabCount:         len(a.session.Tabs),
-		mode:             session.Preview,
-		sidebarVisible:   a.nav.visible,
-		contentFontSize:  a.preferences.ContentFontSize,
-		recent:           strings.Join(a.nav.recent, "\x00"),
-		pending:          a.dialogs.pending != nil,
-		form:             a.dialogs.form != nil,
-		modalOpen:        a.dialogs.deleting != nil || a.dialogs.crypto != nil || a.dialogs.settingsOpen,
-		cryptoOrSettings: a.dialogs.crypto != nil || a.dialogs.settingsOpen,
-		dark:             a.appearance.dark,
-		language:         a.language(),
-		colorMode:        a.preferences.ColorMode,
+		blocked:         a.menuBlocked(),
+		hasStore:        a.store != nil,
+		tabCount:        len(a.session.Tabs),
+		mode:            session.Preview,
+		sidebarVisible:  a.nav.visible,
+		contentFontSize: a.preferences.ContentFontSize,
+		recent:          strings.Join(a.nav.recent, "\x00"),
+		dark:            a.appearance.dark,
+		language:        a.language(),
+		colorMode:       a.preferences.ColorMode,
 	}
 	if d := a.current(); d != nil {
 		sig.active = d.Tab.Note.Path
@@ -96,7 +89,7 @@ func (a *App) contextText(key string) string {
 	return locales.Catalog.Format(a.language(), "context."+key, nil)
 }
 func (a *App) menuBlocked() bool {
-	return a.busy || a.dialogs.pending != nil || a.dialogs.form != nil || a.dialogs.deleting != nil || a.dialogs.crypto != nil || a.dialogs.settingsOpen
+	return a.busy || a.dialogs.modalOpen()
 }
 func (a *App) menuTemplate() []*mygo.MenuItem {
 	return a.menuTemplateForPlatform(runtime.GOOS)

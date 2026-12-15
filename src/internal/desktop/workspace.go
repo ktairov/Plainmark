@@ -58,6 +58,7 @@ func resolveInitial(path string) (*workspace.Workspace, workspace.Snapshot, *wor
 func (a *App) applyWorkspace(loaded loadedWorkspace) {
 	a.cancelNavigation()
 	a.rememberRoot()
+	a.dialogs.deleting = nil
 	w, s := loaded.store, loaded.snapshot
 	a.epoch++
 	a.busy = false

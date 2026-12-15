@@ -557,3 +557,25 @@ func TestRefreshWithInvalidMarkdownPreservesDraftAndUpdatesOtherNotes(t *testing
 		t.Fatal("refresh did not reindex the repaired note and preserve the draft")
 	}
 }
+
+func TestDeleteConfirmationCannotCrossWorkspaces(t *testing.T) {
+	a, _ := workspaceApp(t)
+	other, _ := workspaceApp(t)
+	a.askDelete("a.md")
+	pending := a.dialogs.deleting
+	if pending == nil || !a.menuBlocked() {
+		t.Fatal("confirmation must block file opening")
+	}
+	if err := a.load(other.store.Root()); err != nil {
+		t.Fatal(err)
+	}
+	if a.dialogs.deleting != nil {
+		t.Fatal("workspace change kept an old confirmation")
+	}
+	a.dialogs.deleting = pending
+	a.trash = func(path string) error {
+		t.Fatalf("stale confirmation attempted to trash %s", path)
+		return nil
+	}
+	a.deleteConfirmed()
+}

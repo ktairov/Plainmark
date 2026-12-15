@@ -93,11 +93,16 @@ type pathForm struct {
 }
 type noteRead struct{ newTab bool }
 
+type pendingDeletion struct {
+	workspace.TrashInfo
+	store *workspace.Workspace
+}
+
 // dialogState groups the modal dialogs and the context popup.
 type dialogState struct {
 	pending             *pendingAction
 	form                *pathForm
-	deleting            *workspace.TrashInfo
+	deleting            *pendingDeletion
 	crypto              *cryptoForm
 	settingsOpen        bool
 	settingsSection     string
@@ -105,6 +110,10 @@ type dialogState struct {
 	beforePreferences   settings.Preferences
 	popup               *popupState
 	popupReturnID       string
+}
+
+func (d *dialogState) modalOpen() bool {
+	return d.pending != nil || d.form != nil || d.deleting != nil || d.crypto != nil || d.settingsOpen
 }
 
 // appearanceState tracks the resolved theme, language, and native-window

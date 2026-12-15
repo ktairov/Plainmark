@@ -153,7 +153,7 @@ func (a *App) askDelete(path string) {
 			info, err := w.TrashInfo(path)
 			return func() {
 				if err == nil {
-					a.dialogs.deleting = &info
+					a.dialogs.deleting = &pendingDeletion{TrashInfo: info, store: w}
 				}
 			}, err
 		})
@@ -163,7 +163,12 @@ func (a *App) deleteConfirmed() {
 	if a.dialogs.deleting == nil || a.busy {
 		return
 	}
-	w, path, trash := a.store, a.dialogs.deleting.Path, a.trash
+	deletion := a.dialogs.deleting
+	if deletion.store != a.store {
+		a.dialogs.deleting = nil
+		return
+	}
+	w, path, trash := deletion.store, deletion.Path, a.trash
 	a.async(func() (func(), error) {
 		if err := w.Trash(path, trash); err != nil {
 			return nil, err

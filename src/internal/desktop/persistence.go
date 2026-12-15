@@ -136,7 +136,7 @@ func (a *App) requestQuit() {
 	})
 }
 func (a *App) pumpFiles() {
-	if a.win == nil || a.busy || a.readingNote || a.dialogs.pending != nil || a.dialogs.form != nil || a.dialogs.crypto != nil || a.dialogs.settingsOpen || len(a.pendingFiles) == 0 {
+	if a.win == nil || a.readingNote || a.menuBlocked() || len(a.pendingFiles) == 0 {
 		return
 	}
 	path := a.pendingFiles[0]
