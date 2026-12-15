@@ -109,8 +109,7 @@ func Clean(src string) string {
 }
 
 type Match struct {
-	Start, End, Line int
-	Kind             string
+	Line int
 }
 
 // FindMatchLimit bounds the number of matches retained and highlighted.
@@ -201,13 +200,24 @@ func Prepare(clean, query string, current int, unlocked map[string]string) Prepa
 		result.Truncated = true
 		ranges = ranges[:FindMatchLimit]
 	}
+	var newlineOffsets []int
+	if len(ranges) > 0 {
+		for offset := 0; offset < len(clean); {
+			next := strings.IndexByte(clean[offset:], '\n')
+			if next < 0 {
+				break
+			}
+			newlineOffsets = append(newlineOffsets, offset+next)
+			offset += next + 1
+		}
+	}
 	var highlights []edit
 	for index, r := range ranges {
 		if r[0] >= len(mapping) || r[1] <= r[0] {
 			continue
 		}
-		first, last := mapping[r[0]], mapping[r[1]-1]
-		result.Matches = append(result.Matches, Match{first.start, last.end, strings.Count(clean[:first.start], "\n") + 1, first.kind})
+		start := mapping[r[0]].start
+		result.Matches = append(result.Matches, Match{Line: sort.SearchInts(newlineOffsets, start) + 1})
 		for at := r[0]; at < r[1]; {
 			m := mapping[at]
 			end := at + 1
