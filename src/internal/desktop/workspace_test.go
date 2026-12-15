@@ -496,3 +496,64 @@ func TestConflictSaveCopyDoesNotOverwriteOriginal(t *testing.T) {
 		t.Fatal("save copy changed original or discarded draft")
 	}
 }
+
+func TestOpenWorkspaceWithInvalidMarkdown(t *testing.T) {
+	a, root := workspaceApp(t)
+	a.openNote("b.md", "")
+	if err := os.WriteFile(filepath.Join(root, "a.md"), []byte{0xff}, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.load(root); err != nil {
+		t.Fatal(err)
+	}
+	if len(a.session.Tabs) != 1 || a.session.Active != "b.md" {
+		t.Fatal("the readable tab was not restored")
+	}
+	if len(a.snapshot.Notes) != 2 || len(a.snapshot.InvalidNotes) != 1 || a.snapshot.InvalidNotes[0] != "a.md" {
+		t.Fatalf("unexpected index: %+v", a.snapshot)
+	}
+	a.preferences.Language = "en"
+	tt := ui.NewTester(a.view, 880, 620)
+	tt.Frame()
+	if !tt.HasText("Skipped notes with invalid UTF-8: a.md") {
+		t.Fatal("missing invalid-note warning")
+	}
+
+	fresh, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := fresh.load(root); err != nil || fresh.session.Active != "b.md" {
+		t.Fatalf("folder open did not select a readable note: %v", err)
+	}
+	if err := fresh.load(filepath.Join(root, "a.md")); !workspace.IsCode(err, "invalidText") {
+		t.Fatalf("opening the invalid note directly returned %v", err)
+	}
+}
+
+func TestRefreshWithInvalidMarkdownPreservesDraftAndUpdatesOtherNotes(t *testing.T) {
+	a, root := workspaceApp(t)
+	first := a.current()
+	a.openNote("b.md", "")
+	second := a.current()
+	second.Code.Buffer.Set("# Local draft")
+	for path, content := range map[string][]byte{"a.md": []byte("# Updated"), "b.md": {0xff}} {
+		if err := os.WriteFile(filepath.Join(root, path), content, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.refresh()
+	if first.Code.Buffer.String() != "# Updated" {
+		t.Fatal("refresh did not update the readable note")
+	}
+	if a.session.Find("b.md") != second.Tab || second.Tab.Removed || second.Code.Buffer.String() != "# Local draft" {
+		t.Fatal("refresh lost the draft for the invalid note")
+	}
+	if err := os.WriteFile(filepath.Join(root, "b.md"), []byte("# Repaired"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	a.refresh()
+	if len(a.snapshot.InvalidNotes) != 0 || !second.Tab.Conflict || second.Code.Buffer.String() != "# Local draft" {
+		t.Fatal("refresh did not reindex the repaired note and preserve the draft")
+	}
+}

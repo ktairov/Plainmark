@@ -1,4 +1,5 @@
 {
+  "workspace.invalidNotes": "Skipped notes with invalid UTF-8: {paths}",
   "common.cancel": "Cancel",
   "common.confirm": "Confirm",
   "common.apply": "Apply",

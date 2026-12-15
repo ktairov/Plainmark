@@ -168,7 +168,7 @@ func prepareWorkspace(path string, roots map[string]settings.RootState) (loadedW
 	if ok {
 		for _, t := range state.Tabs {
 			note, err := w.Read(t.Path)
-			if errors.Is(err, os.ErrNotExist) {
+			if errors.Is(err, os.ErrNotExist) || workspace.IsCode(err, "invalidText") {
 				continue
 			}
 			if err != nil {

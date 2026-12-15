@@ -76,7 +76,12 @@ func (a *App) view(c *ui.Context) {
 			a.documentArea(c)
 		}
 		ui.Row(c).FillWidth().Padding(4, 14, 8).Children(func() {
-			ui.Text(c, a.displayStatus()).Key("status").FontSize(12).TextColor(t.TextMuted)
+			ui.Text(c, a.displayStatus()).Key("status").FontSize(12).TextColor(t.TextMuted).SingleLine().MinWidth(0).Ellipsis("…")
+			if len(a.snapshot.InvalidNotes) > 0 {
+				warning := a.t("Skipped notes with invalid UTF-8: {paths}", "paths", strings.Join(a.snapshot.InvalidNotes, ", "))
+				ui.Text(c, warning).Key("invalid-notes").FontSize(12).TextColor(t.Warning).
+					SingleLine().MinWidth(0).Ellipsis("…").Tooltip(warning).Role(ui.RoleStatus)
+			}
 			ui.Box(c).Grow(1)
 			if d := a.current(); d != nil && d.Tab.Mode != session.Preview {
 				p := d.Code.CursorPos()

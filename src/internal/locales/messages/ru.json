@@ -1,4 +1,5 @@
 {
+  "workspace.invalidNotes": "Пропущены заметки с неверной кодировкой UTF-8: {paths}",
   "common.cancel": "Отмена",
   "common.confirm": "Подтвердить",
   "common.apply": "Применить",

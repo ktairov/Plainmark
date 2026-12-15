@@ -40,12 +40,18 @@ func resolveInitial(path string) (*workspace.Workspace, workspace.Snapshot, *wor
 			return nil, s, nil, err
 		}
 		n = &note
-	} else if len(s.Notes) > 0 {
-		note, err := w.Read(s.Notes[0].Path)
-		if err != nil {
-			return nil, s, nil, err
+	} else {
+		for _, entry := range s.Notes {
+			note, err := w.Read(entry.Path)
+			if workspace.IsCode(err, "invalidText") || errors.Is(err, os.ErrNotExist) {
+				continue
+			}
+			if err != nil {
+				return nil, s, nil, err
+			}
+			n = &note
+			break
 		}
-		n = &note
 	}
 	return w, s, n, nil
 }
@@ -142,9 +148,14 @@ func (a *App) refresh() {
 		found := map[string]*workspace.Note{}
 		for _, path := range paths {
 			n, err := w.Read(path)
-			if err == nil {
+			switch {
+			case err == nil:
 				found[path] = &n
-			} else if !errors.Is(err, os.ErrNotExist) {
+			case errors.Is(err, os.ErrNotExist):
+				found[path] = nil
+			case workspace.IsCode(err, "invalidText"):
+				// Leave the path absent so refresh keeps the last readable buffer.
+			default:
 				return nil, err
 			}
 		}
@@ -152,7 +163,7 @@ func (a *App) refresh() {
 			a.flush()
 			a.snapshot = s
 			for _, path := range paths {
-				if a.session.External(path, found[path]) {
+				if n, ok := found[path]; ok && a.session.External(path, n) {
 					t := a.session.Find(path)
 					d := a.docs[t]
 					d.Code.Buffer.Reset(t.Note.Markdown)

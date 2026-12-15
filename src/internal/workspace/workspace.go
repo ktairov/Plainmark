@@ -48,8 +48,9 @@ type Folder struct {
 	Name string
 }
 type Snapshot struct {
-	Notes   []Entry
-	Folders []Folder
+	Notes        []Entry
+	Folders      []Folder
+	InvalidNotes []string
 }
 
 // Kind distinguishes the entity produced by a workspace mutation.
@@ -265,6 +266,10 @@ func (w *Workspace) Scan() (Snapshot, error) {
 			return nil
 		}
 		n, err := w.read(path)
+		if IsCode(err, "invalidText") {
+			s.InvalidNotes = append(s.InvalidNotes, path)
+			return nil
+		}
 		if err != nil {
 			return fmt.Errorf("scan %s: %w", path, err)
 		}
