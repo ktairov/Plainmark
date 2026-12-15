@@ -46,63 +46,7 @@ type Document struct {
 	lastUnlockRevision uint64
 	pendingEditorY     *float64
 }
-type pendingAction struct {
-	paths  []string
-	action func()
-}
-
-// formOperation names the path dialog: create, rename, or move.
-type formOperation int
-
-const (
-	formNote formOperation = iota
-	formFolder
-	formRename
-	formMove
-)
-
-// title is the dialog heading for the operation.
-func (op formOperation) title() string {
-	switch op {
-	case formFolder:
-		return "New folder"
-	case formRename:
-		return "Rename"
-	case formMove:
-		return "Move"
-	}
-	return "New note"
-}
-
-type pathForm struct {
-	operation formOperation
-	path      string
-	value     string
-}
 type noteRead struct{ newTab bool }
-
-type pendingDeletion struct {
-	workspace.TrashInfo
-	store *workspace.Workspace
-}
-
-// dialogState groups the modal dialogs and the context popup.
-type dialogState struct {
-	pending             *pendingAction
-	form                *pathForm
-	deleting            *pendingDeletion
-	crypto              *cryptoForm
-	settingsOpen        bool
-	settingsSection     string
-	settingsPreviewMode string
-	beforePreferences   settings.Preferences
-	popup               *popupState
-	popupReturnID       string
-}
-
-func (d *dialogState) modalOpen() bool {
-	return d.pending != nil || d.form != nil || d.deleting != nil || d.crypto != nil || d.settingsOpen
-}
 
 // appearanceState tracks the resolved theme, language, and native-window
 // appearance flags.
