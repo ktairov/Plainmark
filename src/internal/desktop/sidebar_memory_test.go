@@ -213,3 +213,28 @@ func TestSidebarRootCollapseLeavesPinnedVisible(t *testing.T) {
 		t.Fatal("manual collapse was undone for the same selected note")
 	}
 }
+
+func TestSidebarLeavesRoomForDocumentWhenWindowNarrows(t *testing.T) {
+	a, _ := workspaceApp(t)
+	a.nav.width = 700
+	tt := ui.NewTester(a.view, 1360, 820)
+	wide, ok := tt.Find("Search notes")
+	if !ok {
+		t.Fatal("sidebar search is missing")
+	}
+	tt.SetSize(880, 620)
+	narrow, ok := tt.Find("Search notes")
+	if !ok || narrow.X+narrow.W > 440 || a.nav.width != 700 {
+		t.Fatalf("narrow window did not leave room for the document: %+v, preference %v", narrow, a.nav.width)
+	}
+	tt.SetSize(1360, 820)
+	restored, ok := tt.Find("Search notes")
+	if !ok || restored != wide {
+		t.Fatalf("sidebar width did not recover: %+v, want %+v", restored, wide)
+	}
+	tt.ClickAt(700.5, 335)
+	tt.Key(0, ui.KeyLeft)
+	if a.nav.width >= 700 {
+		t.Fatalf("keyboard did not resize the divider: %v", a.nav.width)
+	}
+}

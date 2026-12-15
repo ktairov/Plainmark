@@ -127,17 +127,19 @@ func (a *App) appearanceSettings(c *ui.Context) {
 		})
 		width := float64(a.preferences.PreviewWidth)
 		c.Key("settings-preview-width")
-		ui.Slider(c, &width, 560, 1400).Step(20).Label(a.t("Preview text width")).FillWidth()
+		ui.Slider(c, &width, settings.MinPreviewWidth, settings.MaxPreviewWidth).Step(20).Label(a.t("Preview text width")).FillWidth()
 		a.preferences.PreviewWidth = int(width)
 	})
 }
 func (a *App) fontSettings(c *ui.Context, reading bool) {
 	s := a.visual(c)
 	label, hint, sizeLabel := "Interface font", "uiFontHint", "Interface text size"
-	font, size, upper := &a.preferences.UIFont, &a.preferences.TreeFontSize, 21
+	font, size := &a.preferences.UIFont, &a.preferences.TreeFontSize
+	lower, upper := settings.MinTreeFontSize, settings.MaxTreeFontSize
 	if reading {
 		label, hint, sizeLabel = "Reading font", "readingFontHint", "Document text size"
-		font, size, upper = &a.preferences.ReadingFont, &a.preferences.ContentFontSize, 26
+		font, size = &a.preferences.ReadingFont, &a.preferences.ContentFontSize
+		lower, upper = settings.MinContentFontSize, settings.MaxContentFontSize
 	}
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(16).Padding(16, 0).BorderWidth(0, 0, 1, 0).BorderColor(s.softBorder).Children(func() {
 		ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
@@ -156,7 +158,7 @@ func (a *App) fontSettings(c *ui.Context, reading bool) {
 			}
 			a.selectControl(c, "settings-"+label, label, *font, fonts, func(value string) { *font = value }).Width(145)
 			var sizes []selectOption
-			for n := 13; n <= upper; n++ {
+			for n := lower; n <= upper; n++ {
 				value := strconv.Itoa(n)
 				sizes = append(sizes, selectOption{id: value, label: value + " px"})
 			}

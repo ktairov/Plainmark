@@ -15,7 +15,13 @@ import (
 )
 
 const StateVersion = 1
-const DefaultSidebarWidth = 260
+const (
+	DefaultSidebarWidth = 260
+	MinSidebarWidth     = 240
+	MaxSidebarWidth     = 800
+	MinWindowWidth      = 880
+	MinWindowHeight     = 620
+)
 
 var ErrVersion = errors.New("unsupported settings version")
 
@@ -152,13 +158,13 @@ func (s *State) Normalize() {
 	if !finite(float64(s.SidebarWidth)) {
 		s.SidebarWidth = DefaultSidebarWidth
 	}
-	s.SidebarWidth = min(max(s.SidebarWidth, 240), 800)
+	s.SidebarWidth = min(max(s.SidebarWidth, MinSidebarWidth), MaxSidebarWidth)
 	if !finite(float64(s.SplitPercent)) {
 		s.SplitPercent = 50
 	}
 	s.SplitPercent = min(max(s.SplitPercent, 10), 90)
-	s.Window.Width = min(max(s.Window.Width, 880), 16000)
-	s.Window.Height = min(max(s.Window.Height, 620), 16000)
+	s.Window.Width = min(max(s.Window.Width, MinWindowWidth), 16000)
+	s.Window.Height = min(max(s.Window.Height, MinWindowHeight), 16000)
 }
 
 func Save(path string, data []byte) error {

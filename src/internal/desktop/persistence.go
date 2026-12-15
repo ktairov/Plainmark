@@ -105,7 +105,7 @@ func (a *App) watchStateWrites() {
 }
 func (a *App) windowOptions() mygo.WindowOptions {
 	b := a.persist.state.Window
-	return mygo.WindowOptions{Title: "Plainmark", Width: b.Width, Height: b.Height, StateKey: "main", MinWidth: 880, MinHeight: 620, TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 44, TrafficLightPosition: &mygo.Point{X: 12, Y: 14}}
+	return mygo.WindowOptions{Title: "Plainmark", Width: b.Width, Height: b.Height, StateKey: "main", MinWidth: settings.MinWindowWidth, MinHeight: settings.MinWindowHeight, TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 44, TrafficLightPosition: &mygo.Point{X: 12, Y: 14}}
 }
 
 // MyGo captures settled normal bounds and window mode before OnQuit. Keep its

@@ -6,6 +6,15 @@ import (
 	"slices"
 )
 
+const (
+	MinTreeFontSize    = 13
+	MaxTreeFontSize    = 21
+	MinContentFontSize = 13
+	MaxContentFontSize = 26
+	MinPreviewWidth    = 560
+	MaxPreviewWidth    = 1400
+)
+
 type Preferences struct {
 	Language        string `json:"language"`
 	ColorMode       string `json:"colorMode"`
@@ -40,9 +49,9 @@ func (p *Preferences) Normalize() {
 			*value = "system"
 		}
 	}
-	p.TreeFontSize = min(max(p.TreeFontSize, 13), 21)
-	p.ContentFontSize = min(max(p.ContentFontSize, 13), 26)
-	p.PreviewWidth = min(max(p.PreviewWidth, 560), 1400)
+	p.TreeFontSize = min(max(p.TreeFontSize, MinTreeFontSize), MaxTreeFontSize)
+	p.ContentFontSize = min(max(p.ContentFontSize, MinContentFontSize), MaxContentFontSize)
+	p.PreviewWidth = min(max(p.PreviewWidth, MinPreviewWidth), MaxPreviewWidth)
 }
 func (p Preferences) Dark(system bool) bool {
 	if p.ColorMode == "dark" {

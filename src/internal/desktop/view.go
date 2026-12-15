@@ -101,17 +101,31 @@ func (a *App) view(c *ui.Context) {
 }
 
 func (a *App) sidebarSplit(c *ui.Context) {
+	// Keep room for both document panes at the minimum window width.
+	const minDocumentWidth = 440
+	windowWidth, _ := c.Size()
+	maxWidth := min(float32(settings.MaxSidebarWidth), max(0, windowWidth-minDocumentWidth-1))
+	minWidth := min(float32(settings.MinSidebarWidth), maxWidth)
+	shown := min(max(a.nav.width, minWidth), maxWidth)
+	width := shown
+
 	theme := c.Theme()
 	splitTheme := *theme
 	// MyGo paints the divider with Border at rest and Accent on hover or drag.
 	splitTheme.Border = ui.Transparent
 	splitTheme.Accent = ui.Transparent
 	ui.Themed(c, &splitTheme).Background(ui.Transparent).Grow(1).FillWidth().MinHeight(0).Children(func() {
-		ui.Split(c, &a.nav.width, func() {
+		split := ui.Split(c, &width, func() {
 			ui.Themed(c, theme).Background(ui.Transparent).Fill().Children(func() { a.sidebar(c) })
 		}, func() {
 			ui.Themed(c, theme).Background(ui.Transparent).Fill().MinWidth(0).Children(func() { a.documentArea(c) })
 		}).Grow(1).FillWidth()
+		if split.Changed() {
+			// A temporary window resize should not overwrite the preferred width.
+			if adjusted := min(max(width, minWidth), maxWidth); adjusted != shown {
+				a.nav.width = adjusted
+			}
+		}
 	})
 }
 
