@@ -112,3 +112,12 @@ func TestPlainPreviewPreparationDoesNotCopyText(t *testing.T) {
 		t.Fatalf("plain preview preparation allocates: %.0f", allocations)
 	}
 }
+
+func BenchmarkPreviewSearch2000Matches(b *testing.B) {
+	source := strings.Repeat(strings.Repeat("ordinary text ", 12)+"needle\n\n", 2000)
+	b.SetBytes(int64(len(source)))
+	b.ReportAllocs()
+	for b.Loop() {
+		Prepare(source, "needle", 0, nil)
+	}
+}

@@ -238,3 +238,23 @@ func TestSidebarLeavesRoomForDocumentWhenWindowNarrows(t *testing.T) {
 		t.Fatalf("keyboard did not resize the divider: %v", a.nav.width)
 	}
 }
+
+func BenchmarkSidebarFilter2000Notes(b *testing.B) {
+	a, err := New()
+	if err != nil {
+		b.Fatal(err)
+	}
+	a.store, err = workspace.Open(b.TempDir())
+	if err != nil {
+		b.Fatal(err)
+	}
+	sidebarManyNotes(a, 2000)
+	for i := range a.snapshot.Notes {
+		a.snapshot.Notes[i].Headings = []string{"Overview", "Details", "References"}
+	}
+	a.nav.query = "009"
+	b.ReportAllocs()
+	for b.Loop() {
+		a.buildSidebarRows()
+	}
+}
