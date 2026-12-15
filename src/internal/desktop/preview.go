@@ -16,6 +16,8 @@ import (
 	"plainmark/internal/workspace"
 )
 
+const previewTopPadding = 24
+
 func (a *App) find() {
 	d := a.current()
 	if d == nil {
@@ -147,7 +149,7 @@ func (a *App) preview(c *ui.Context, d *Document) {
 			}
 			a.previewCodeBlock(c, d, b, search, compact)
 		}
-		ui.Scroll(c).TrackScroll(&d.Scroll).Grow(1).FillWidth().Padding(24, gutter, 80).Children(func() {
+		ui.Scroll(c).TrackScroll(&d.Scroll).Grow(1).FillWidth().Padding(previewTopPadding, gutter, 80).Children(func() {
 			viewport := ui.Column(c).FillWidth().MinWidth(0).MaxWidth(float32(a.preferences.PreviewWidth)).AlignSelf(ui.Center)
 			tableWidth = viewport.LayoutBounds().W
 			services := c.Services()

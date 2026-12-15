@@ -48,8 +48,7 @@ func (d *Document) mapSplitScroll(y float64, fromPreview bool) float64 {
 	x0, y0 := 0.0, 0.0
 	for _, block := range s.blocks {
 		editor := min(editorEnd, d.Code.LineTop(block.line))
-		// The preview scroll container has 24 DIPs of top padding.
-		preview := max(0, min(previewEnd, block.y-s.contentY+24))
+		preview := max(0, min(previewEnd, block.y-s.contentY+previewTopPadding))
 		x1, y1 := editor, preview
 		if fromPreview {
 			x1, y1 = preview, editor
