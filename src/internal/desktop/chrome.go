@@ -86,7 +86,7 @@ func (a *App) toolbar(c *ui.Context) {
 						button.Background(t.Accent.Mix(t.Surface, .84)).TextColor(t.Accent)
 					}
 					if button.Clicked() {
-						d.Tab.Mode = mode.value
+						a.setViewMode(mode.value)
 					}
 				}
 			})

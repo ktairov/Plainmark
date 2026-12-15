@@ -144,15 +144,11 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 		{Role: mygo.RoleUndo}, {Role: mygo.RoleRedo}, mygo.Separator(),
 		{Role: mygo.RoleCut}, {Role: mygo.RoleCopy}, {Role: mygo.RolePaste}, {Role: mygo.RoleSelectAll}, mygo.Separator(),
 		item("find", "find", "CmdOrCtrl+F", blocked || !hasNote, a.find),
-		item("search-notes", "searchNotes", "CmdOrCtrl+K", blocked || a.store == nil, func() { a.nav.visible = true; a.nav.searchFocus = true }),
+		item("search-notes", "searchNotes", "CmdOrCtrl+K", blocked || a.store == nil, a.focusSidebarSearch),
 	}
 	view := []*mygo.MenuItem{}
 	for _, choice := range viewModes {
-		entry := item("view-"+choice.id, choice.label, choice.accelerator, blocked || !hasNote, func() {
-			if d := a.current(); d != nil {
-				d.Tab.Mode = choice.mode
-			}
-		})
+		entry := item("view-"+choice.id, choice.label, choice.accelerator, blocked || !hasNote, func() { a.setViewMode(choice.mode) })
 		entry.Type = mygo.MenuItemCheckbox
 		entry.Checked = hasNote && d.Tab.Mode == choice.mode
 		view = append(view, entry)

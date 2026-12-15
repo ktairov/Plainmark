@@ -28,8 +28,7 @@ func (a *App) installModeShortcuts() func() {
 			return event
 		}
 		a.update(func() {
-			a.closePopup()
-			d.Tab.Mode = viewModes[digit].mode
+			a.setViewMode(viewModes[digit].mode)
 		})
 		return 0
 	})

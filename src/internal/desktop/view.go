@@ -24,24 +24,23 @@ func (a *App) view(c *ui.Context) {
 	a.flush()
 	t := c.Theme()
 	root := ui.Column(c).Fill()
-	if root.Shortcut(ui.Cmd, ui.KeyS) {
-		a.save()
-	}
-	if root.Shortcut(ui.Cmd, ui.KeyO) {
-		a.chooseFile()
-	}
-	if root.Shortcut(ui.Cmd|ui.Shift, ui.KeyO) {
-		a.chooseFolder()
-	}
-	if root.Shortcut(ui.Cmd, ui.KeyW) {
-		if d := a.current(); d != nil {
-			a.closeTabs([]string{d.Tab.Note.Path})
-		}
-	}
 	if !a.menuBlocked() {
+		if root.Shortcut(ui.Cmd, ui.KeyS) {
+			a.save()
+		}
+		if root.Shortcut(ui.Cmd, ui.KeyO) {
+			a.chooseFile()
+		}
+		if root.Shortcut(ui.Cmd|ui.Shift, ui.KeyO) {
+			a.chooseFolder()
+		}
+		if root.Shortcut(ui.Cmd, ui.KeyW) {
+			if d := a.current(); d != nil {
+				a.closeTabs([]string{d.Tab.Note.Path})
+			}
+		}
 		if a.store != nil && c.Shortcut(ui.Cmd, ui.KeyK) {
-			a.nav.visible = true
-			a.nav.searchFocus = true
+			a.focusSidebarSearch()
 		}
 		if c.Shortcut(ui.Cmd, ui.KeyComma) {
 			a.closePopup()
@@ -63,16 +62,16 @@ func (a *App) view(c *ui.Context) {
 		if d := a.current(); d != nil {
 			for _, choice := range viewModes {
 				if c.Shortcut(ui.Alt, choice.key) {
-					d.Tab.Mode = choice.mode
+					a.setViewMode(choice.mode)
 				}
 			}
 		}
-	}
-	if root.Shortcut(ui.Cmd, ui.KeyN) && a.store != nil && !a.busy {
-		a.dialogs.form = &pathForm{operation: formNote, path: a.nav.folder}
-	}
-	if d := a.current(); d != nil && d.Tab.Mode == session.Preview && root.Shortcut(ui.Cmd, ui.KeyF) {
-		a.find()
+		if root.Shortcut(ui.Cmd, ui.KeyN) && a.store != nil && !a.busy {
+			a.dialogs.form = &pathForm{operation: formNote, path: a.nav.folder}
+		}
+		if d := a.current(); d != nil && d.Tab.Mode == session.Preview && root.Shortcut(ui.Cmd, ui.KeyF) {
+			a.find()
+		}
 	}
 	root.Children(func() {
 		a.toolbar(c)

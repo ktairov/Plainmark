@@ -147,3 +147,15 @@ func (a *App) chooseFile() {
 		return func() { a.openAbsolute(paths[0]) }, nil
 	})
 }
+
+func (a *App) focusSidebarSearch() {
+	a.nav.visible = true
+	a.nav.searchFocus = true
+}
+
+func (a *App) setViewMode(mode session.Mode) {
+	if d := a.current(); d != nil {
+		a.closePopup()
+		d.Tab.Mode = mode
+	}
+}
