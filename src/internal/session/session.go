@@ -44,7 +44,6 @@ type Tab struct {
 	Note     workspace.Note
 	Draft    string
 	Mode     Mode
-	External *workspace.Note
 	Conflict bool
 	Removed  bool
 	Invalid  bool
@@ -148,9 +147,6 @@ func Under(path, parent string) bool { return path == parent || strings.HasPrefi
 func (s *Session) Remap(from, to string) {
 	for _, t := range s.Tabs {
 		t.Note.Path = Remap(t.Note.Path, from, to)
-		if t.External != nil {
-			t.External.Path = Remap(t.External.Path, from, to)
-		}
 	}
 	s.Active = Remap(s.Active, from, to)
 }
@@ -176,7 +172,6 @@ func (s *Session) External(path string, n *workspace.Note) bool {
 	}
 	t.Invalid = false
 	if t.Dirty() {
-		t.External = n
 		t.Conflict = true
 		t.Removed = n == nil
 		return false
@@ -187,14 +182,12 @@ func (s *Session) External(path string, n *workspace.Note) bool {
 	}
 	t.Note = *n
 	t.Draft = Normalize(n.Markdown)
-	t.External = nil
 	t.Conflict = false
 	t.Removed = false
 	return true
 }
 func (t *Tab) Saved(n workspace.Note, submitted string) {
 	t.Note = n
-	t.External = nil
 	t.Conflict = false
 	t.Removed = false
 	t.Invalid = false

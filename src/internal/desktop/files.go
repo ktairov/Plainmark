@@ -206,7 +206,6 @@ func (a *App) reload(d *Document) {
 			d.Tab.Conflict = false
 			d.Tab.Removed = false
 			d.Tab.Invalid = false
-			d.Tab.External = nil
 			d.Code.Buffer.Reset(n.Markdown)
 			d.Code.Buffer.MarkSaved()
 			d.previewReady = false

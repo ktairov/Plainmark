@@ -9,7 +9,7 @@ import (
 	"github.com/egoist/mygo/ui/markdown/parser"
 )
 
-// Adapted from Chatmark commits 1ff7b6b and 5950268. Keep each fitted
+// Keep each fitted
 // table's Markdown state separate without replacing the document's hooks.
 func copyTableRendering(dst, src *markdown.Options) {
 	dst.Theme, dst.Extensions = src.Theme, src.Extensions

@@ -61,18 +61,6 @@ const (
 	formMove
 )
 
-func (op formOperation) String() string {
-	switch op {
-	case formFolder:
-		return "folder"
-	case formRename:
-		return "rename"
-	case formMove:
-		return "move"
-	}
-	return "note"
-}
-
 // title is the dialog heading for the operation.
 func (op formOperation) title() string {
 	switch op {

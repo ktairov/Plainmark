@@ -1,6 +1,6 @@
 package preview
 
-// Contextual dash handling adapted from Chatmark 0951242 and 68c78c9.
+// Context determines which hyphen runs are treated as punctuation.
 
 import (
 	"regexp"

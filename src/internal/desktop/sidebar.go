@@ -98,7 +98,7 @@ func (a *App) sidebarRows() []sidebarRow {
 	return cache.rows
 }
 
-// Like Chatmark 193381b, flatten metadata but build widgets only for the
+// Flatten metadata but build widgets only for the
 // viewport. References avoid copying entries and their heading slices.
 func (a *App) buildSidebarRows() []sidebarRow {
 	if a.store == nil {
@@ -228,7 +228,6 @@ func (a *App) sidebar(c *ui.Context) {
 	})
 }
 
-// Match Chatmark's flat search control and primary-modifier + K shortcut.
 func (a *App) sidebarSearch(c *ui.Context) {
 	t := c.Theme()
 	muted := a.visual(c).muted

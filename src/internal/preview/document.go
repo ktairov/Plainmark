@@ -78,7 +78,7 @@ func Clean(src string) string {
 			if n.Kind == parser.Link || n.Kind == parser.Image {
 				linkEnd = max(linkEnd, n.Next)
 			}
-			// Match Chatmark 477ffdf: prose mentions <br> literally;
+			// Preserve literal mentions of <br> in prose;
 			// table cells retain it as a rendered line break.
 			if b.Kind != parser.TableCell && n.Kind == parser.HTML && n.Text != "" && breakPattern.FindString(n.Text) == n.Text {
 				changes = append(changes, edit{n.Start, n.End, "&lt;" + n.Text[1:len(n.Text)-1] + "&gt;"})
