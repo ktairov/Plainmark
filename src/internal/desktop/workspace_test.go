@@ -602,3 +602,18 @@ func TestDeleteClosedNoteDoesNotGuardUnrelatedDraft(t *testing.T) {
 		t.Fatal("confirmation should only guard drafts under the deletion target")
 	}
 }
+
+func TestConflictActionsFitWithWideSidebar(t *testing.T) {
+	a, _ := workspaceApp(t)
+	a.preferences.Language = "ru"
+	a.nav.width = 800
+	a.current().Tab.Conflict = true
+	tt := ui.NewTester(a.view, 880, 620)
+	tt.Frame()
+	for _, label := range []string{"Reload", "Save copy", "Overwrite"} {
+		bounds, ok := tt.Find(a.t(label))
+		if !ok || bounds.W < 50 || bounds.X+bounds.W > 880 {
+			t.Fatalf("conflict action %q does not fit: %+v", label, bounds)
+		}
+	}
+}
