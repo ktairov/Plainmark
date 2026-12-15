@@ -21,14 +21,6 @@ type Preferences struct {
 func Defaults() Preferences {
 	return Preferences{"system", "system", "ayu", "mariana", "system", "system", 13, 16, 860}
 }
-func Parse(data []byte) Preferences {
-	p := Defaults()
-	if json.Unmarshal(data, &p) != nil {
-		return Defaults()
-	}
-	p.Normalize()
-	return p
-}
 func (p *Preferences) Normalize() {
 	d := Defaults()
 	if !slices.Contains([]string{"system", "en", "ru"}, p.Language) {

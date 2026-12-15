@@ -37,12 +37,6 @@ func (a *App) documentFor(t *session.Tab) *Document {
 	a.docs[t] = d
 	return d
 }
-func (a *App) setDocument(path string, data []byte) {
-	n := workspace.Note{Path: path, Markdown: string(data), Title: workspace.TitleFor(path, string(data), nil)}
-	a.session = session.Session{}
-	a.docs = map[*session.Tab]*Document{}
-	a.openTab(n, session.Split)
-}
 func (a *App) cleanupDocs() {
 	for t := range a.docs {
 		if a.session.Find(t.Note.Path) != t {
