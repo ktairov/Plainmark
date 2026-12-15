@@ -318,3 +318,64 @@ func TestCreatePopupKeyboardAndOutsideDismissal(t *testing.T) {
 		t.Fatal("outside click did not dismiss popup")
 	}
 }
+
+func TestDocumentTextSizeShortcutsAndMenuPersist(t *testing.T) {
+	a, _ := workspaceApp(t)
+	a.preferences.Language = "en"
+	statePath := filepath.Join(t.TempDir(), "state.json")
+	a.persist.writer = settings.NewWriter(statePath)
+	t.Cleanup(func() { _ = a.persist.writer.Close() })
+
+	d := a.current()
+	d.Tab.Mode = session.Split
+	tt := ui.NewTester(a.view, 1220, 820)
+	if err := tt.Click("Markdown editor"); err != nil {
+		t.Fatal(err)
+	}
+	source := d.Code.Buffer.String()
+	initial := a.preferences.ContentFontSize
+	tt.Key(ui.Cmd, ui.KeyEqual)
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyEqual)
+	tt.Key(ui.Cmd, ui.KeyMinus)
+	if got := a.preferences.ContentFontSize; got != initial+1 {
+		t.Fatalf("shortcuts changed size to %d, want %d", got, initial+1)
+	}
+	if d.Code.Buffer.String() != source || d.Code.Font.Size != float32(initial+1) || d.MD.Theme.FontSize != float32(initial+1) {
+		t.Fatal("shortcuts did not resize both panes without editing the note")
+	}
+
+	commands := a.menuTemplate()
+	increase := menuByID(commands, "increase-text-size")
+	decrease := menuByID(commands, "decrease-text-size")
+	if increase.Accelerator != "CmdOrCtrl+Plus" || decrease.Accelerator != "CmdOrCtrl+-" {
+		t.Fatal("menu accelerators are missing")
+	}
+	increase.Click(nil, nil)
+	tt.Key(ui.Cmd, ui.KeyComma)
+	if !a.dialogs.settingsOpen || !tt.HasText("18 px") {
+		t.Fatal("settings did not show the new document text size")
+	}
+	tt.Key(ui.Cmd, ui.KeyMinus)
+	if a.preferences.ContentFontSize != initial+2 {
+		t.Fatal("shortcut changed the setting behind the dialog")
+	}
+	tt.Key(0, ui.KeyEscape)
+	if err := a.persist.writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	state, err := settings.Load(statePath)
+	if err != nil || state.Preferences.ContentFontSize != initial+2 {
+		t.Fatalf("saved text size: %d, error: %v", state.Preferences.ContentFontSize, err)
+	}
+
+	a.preferences.ContentFontSize = settings.MinContentFontSize
+	tt.Key(ui.Cmd, ui.KeyMinus)
+	if a.preferences.ContentFontSize != settings.MinContentFontSize || !menuByID(a.menuTemplate(), "decrease-text-size").Disabled {
+		t.Fatal("minimum font size was not enforced")
+	}
+	a.preferences.ContentFontSize = settings.MaxContentFontSize
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyEqual)
+	if a.preferences.ContentFontSize != settings.MaxContentFontSize || !menuByID(a.menuTemplate(), "increase-text-size").Disabled {
+		t.Fatal("maximum font size was not enforced")
+	}
+}

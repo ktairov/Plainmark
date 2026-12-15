@@ -106,6 +106,10 @@ func (a *App) toggleColor() {
 	}
 }
 
+func (a *App) changeDocumentTextSize(delta int) {
+	a.preferences.ContentFontSize = min(max(a.preferences.ContentFontSize+delta, settings.MinContentFontSize), settings.MaxContentFontSize)
+}
+
 func (a *App) positionText(line, column int) string {
 	return a.t("Ln {line}, Col {column}", "line", strconv.Itoa(line), "column", strconv.Itoa(column))
 }

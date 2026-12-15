@@ -73,6 +73,8 @@
   "menu.preview": "Preview",
   "menu.editor": "Editor",
   "menu.split": "Split View",
+  "menu.increaseTextSize": "Increase Text Size",
+  "menu.decreaseTextSize": "Decrease Text Size",
   "menu.hideSidebar": "Hide Sidebar",
   "menu.showSidebar": "Show Sidebar",
   "menu.nightMode": "Night Mode",

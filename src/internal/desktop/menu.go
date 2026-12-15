@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"plainmark/internal/locales"
 	"plainmark/internal/session"
+	"plainmark/internal/settings"
 )
 
 var viewModes = [...]struct {
@@ -32,6 +33,7 @@ type menuSignature struct {
 	tabCount         int
 	mode             session.Mode
 	sidebarVisible   bool
+	contentFontSize  int
 	recent           string
 	pending          bool
 	form             bool
@@ -51,6 +53,7 @@ func (a *App) menuSigFor() menuSignature {
 		tabCount:         len(a.session.Tabs),
 		mode:             session.Preview,
 		sidebarVisible:   a.nav.visible,
+		contentFontSize:  a.preferences.ContentFontSize,
 		recent:           strings.Join(a.nav.recent, "\x00"),
 		pending:          a.dialogs.pending != nil,
 		form:             a.dialogs.form != nil,
@@ -169,6 +172,9 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 		colorKey = "dayMode"
 	}
 	view = append(view, mygo.Separator(),
+		item("increase-text-size", "increaseTextSize", "CmdOrCtrl+Plus", blocked || a.preferences.ContentFontSize >= settings.MaxContentFontSize, func() { a.changeDocumentTextSize(1) }),
+		item("decrease-text-size", "decreaseTextSize", "CmdOrCtrl+-", blocked || a.preferences.ContentFontSize <= settings.MinContentFontSize, func() { a.changeDocumentTextSize(-1) }),
+		mygo.Separator(),
 		item("toggle-sidebar", sidebarKey, "CmdOrCtrl+B", blocked, func() { a.nav.visible = !a.nav.visible }),
 		item("refresh", "refresh", "CmdOrCtrl+R", blocked || a.store == nil, a.refresh),
 		item("toggle-color-mode", colorKey, "", blocked, a.toggleColor),

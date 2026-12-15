@@ -47,6 +47,12 @@ func (a *App) view(c *ui.Context) {
 			a.closePopup()
 			a.openSettings()
 		}
+		switch {
+		case c.Shortcut(ui.Cmd, ui.KeyEqual) || c.Shortcut(ui.Cmd|ui.Shift, ui.KeyEqual):
+			a.changeDocumentTextSize(1)
+		case c.Shortcut(ui.Cmd, ui.KeyMinus):
+			a.changeDocumentTextSize(-1)
+		}
 		// Cmd+1..Cmd+9 picks a tab. ui.Key0..ui.Key9 are consecutive
 		// key codes, so Key1+i addresses the digit above tab i.
 		for i := range min(len(a.session.Tabs), 9) {

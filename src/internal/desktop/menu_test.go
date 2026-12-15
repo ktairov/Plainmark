@@ -37,14 +37,13 @@ func menuByID(items []*mygo.MenuItem, id string) *mygo.MenuItem {
 	return nil
 }
 
-func TestNativeMenuMatchesOriginalStructureAndState(t *testing.T) {
+func TestNativeMenuStructureAndState(t *testing.T) {
 	a, _ := workspaceApp(t)
-	// Order and separators from preserved src-tauri/src/menu.rs.
 	want := [][]string{
 		{"about", "-", "settings", "-", "services", "-", "hide", "hideOthers", "unhide", "-", "quit"},
 		{"new-note", "new-folder", "-", "open-file", "open-folder", "recent-folders", "-", "save", "-", "close-tab"},
 		{"undo", "redo", "-", "cut", "copy", "paste", "selectAll", "-", "find", "search-notes"},
-		{"view-preview", "view-editor", "view-split", "-", "toggle-sidebar", "refresh", "toggle-color-mode", "-", "togglefullscreen"},
+		{"view-preview", "view-editor", "view-split", "-", "increase-text-size", "decrease-text-size", "-", "toggle-sidebar", "refresh", "toggle-color-mode", "-", "togglefullscreen"},
 		{"toggle-pin", "encrypt-selection", "-", "copy-path", "copy-relative-path", "reveal-note", "-", "rename", "move", "-", "delete"},
 		{"previous-tab", "next-tab", "-", "close-other-tabs", "close-all-tabs", "-", "minimize", "zoom"},
 	}

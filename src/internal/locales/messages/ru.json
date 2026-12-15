@@ -73,6 +73,8 @@
   "menu.preview": "Просмотр",
   "menu.editor": "Редактор",
   "menu.split": "Разделённый вид",
+  "menu.increaseTextSize": "Увеличить размер текста",
+  "menu.decreaseTextSize": "Уменьшить размер текста",
   "menu.hideSidebar": "Скрыть боковую панель",
   "menu.showSidebar": "Показать боковую панель",
   "menu.nightMode": "Ночной режим",
