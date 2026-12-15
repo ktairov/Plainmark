@@ -70,6 +70,7 @@
   "menu.newFolder": "New Folder",
   "menu.save": "Save",
   "menu.closeTab": "Close Tab",
+  "menu.wrapLines": "Wrap Editor Lines",
   "menu.refresh": "Refresh",
   "menu.preview": "Preview",
   "menu.editor": "Editor",

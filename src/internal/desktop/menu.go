@@ -26,6 +26,7 @@ var viewModes = [...]struct {
 // avoids reinstalling the menu on unchanged frames; adding menu-affecting
 // state means adding a field here.
 type menuSignature struct {
+	wrap    bool
 	blocked bool
 
 	hasStore        bool
@@ -45,6 +46,7 @@ type menuSignature struct {
 
 func (a *App) menuSigFor() menuSignature {
 	sig := menuSignature{
+		wrap:            a.wrap,
 		blocked:         a.menuBlocked(),
 		hasStore:        a.store != nil,
 		tabCount:        len(a.session.Tabs),
@@ -160,10 +162,13 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 	if a.appearance.dark {
 		colorKey = "dayMode"
 	}
+	wrap := item("wrap-lines", "wrapLines", "", blocked, func() { a.wrap = !a.wrap })
+	wrap.Type, wrap.Checked = mygo.MenuItemCheckbox, a.wrap
 	view = append(view, mygo.Separator(),
 		item("increase-text-size", "increaseTextSize", "CmdOrCtrl+Plus", blocked || a.preferences.ContentFontSize >= settings.MaxContentFontSize, func() { a.changeDocumentTextSize(1) }),
 		item("decrease-text-size", "decreaseTextSize", "CmdOrCtrl+-", blocked || a.preferences.ContentFontSize <= settings.MinContentFontSize, func() { a.changeDocumentTextSize(-1) }),
 		mygo.Separator(),
+		wrap,
 		item("toggle-sidebar", sidebarKey, "CmdOrCtrl+B", blocked, func() { a.nav.visible = !a.nav.visible }),
 		item("refresh", "refresh", "CmdOrCtrl+R", blocked || a.store == nil, a.refresh),
 		item("toggle-color-mode", colorKey, "", blocked, a.toggleColor),

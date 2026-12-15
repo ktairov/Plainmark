@@ -70,6 +70,7 @@
   "menu.newFolder": "Новая папка",
   "menu.save": "Сохранить",
   "menu.closeTab": "Закрыть вкладку",
+  "menu.wrapLines": "Переносить строки в редакторе",
   "menu.refresh": "Обновить",
   "menu.preview": "Просмотр",
   "menu.editor": "Редактор",

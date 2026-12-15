@@ -43,7 +43,7 @@ func TestNativeMenuStructureAndState(t *testing.T) {
 		{"about", "-", "settings", "-", "services", "-", "hide", "hideOthers", "unhide", "-", "quit"},
 		{"new-note", "new-folder", "-", "open-file", "open-folder", "recent-folders", "-", "save", "-", "close-tab"},
 		{"undo", "redo", "-", "cut", "copy", "paste", "selectAll", "-", "find", "search-notes"},
-		{"view-preview", "view-editor", "view-split", "-", "increase-text-size", "decrease-text-size", "-", "toggle-sidebar", "refresh", "toggle-color-mode", "-", "togglefullscreen"},
+		{"view-preview", "view-editor", "view-split", "-", "increase-text-size", "decrease-text-size", "-", "wrap-lines", "toggle-sidebar", "refresh", "toggle-color-mode", "-", "togglefullscreen"},
 		{"toggle-pin", "encrypt-selection", "-", "copy-path", "copy-relative-path", "reveal-note", "-", "rename", "move", "-", "delete"},
 		{"previous-tab", "next-tab", "-", "close-other-tabs", "close-all-tabs", "-", "minimize", "zoom"},
 	}
@@ -235,5 +235,20 @@ func TestSidebarContextMenusAndOpenNewTab(t *testing.T) {
 	}
 	if len(a.session.Tabs) != 2 || a.session.Active != "b.md" {
 		t.Fatal("context navigation replaced the current tab")
+	}
+}
+
+func TestWrapLinesMenuUpdatesEditor(t *testing.T) {
+	a, _ := workspaceApp(t)
+	a.current().Tab.Mode = session.Edit
+	tt := ui.NewTester(a.view, 1000, 700)
+	item := menuByID(a.menuTemplate(), "wrap-lines")
+	if !item.Checked {
+		t.Fatal("wrap is enabled by default")
+	}
+	item.Click(nil, nil)
+	tt.Frame()
+	if a.current().Code.SoftWrap || menuByID(a.menuTemplate(), "wrap-lines").Checked {
+		t.Fatal("menu did not disable wrapping")
 	}
 }
