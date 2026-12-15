@@ -5,14 +5,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
 	"time"
 
 	"github.com/fsnotify/fsnotify"
 )
 
 type Watcher struct {
-	Changes <-chan []string
+	Changes <-chan struct{}
 	Errors  <-chan error
 	cancel  context.CancelFunc
 	done    chan struct{}
@@ -48,14 +47,14 @@ func (w *Workspace) Watch(ctx context.Context) (*Watcher, error) {
 		return nil, err
 	}
 	life, cancel := context.WithCancel(ctx)
-	changes, errs := make(chan []string), make(chan error, 1)
+	changes, errs := make(chan struct{}), make(chan error, 1)
 	watch := &Watcher{changes, errs, cancel, make(chan struct{})}
 	go func() {
 		defer close(watch.done)
 		defer close(changes)
 		defer close(errs)
 		defer native.Close()
-		pending := map[string]bool{}
+		pending := false
 		var timer *time.Timer
 		var tick <-chan time.Time
 		var ceiling *time.Timer
@@ -77,14 +76,9 @@ func (w *Workspace) Watch(ctx context.Context) (*Watcher, error) {
 			}
 		}
 		for {
-			var out chan []string
-			var batch []string
-			if ready && len(pending) > 0 {
+			var out chan struct{}
+			if ready && pending {
 				out = changes
-				for p := range pending {
-					batch = append(batch, p)
-				}
-				sort.Strings(batch)
 			}
 			select {
 			case <-life.Done():
@@ -117,7 +111,7 @@ func (w *Workspace) Watch(ctx context.Context) (*Watcher, error) {
 						}
 					}
 				}
-				pending[rel] = true
+				pending = true
 				if ceiling == nil {
 					ceiling = time.NewTimer(500 * time.Millisecond)
 					maxTick = ceiling.C
@@ -138,8 +132,8 @@ func (w *Workspace) Watch(ctx context.Context) (*Watcher, error) {
 				maxTick = nil
 				deadlineReached = true
 				ready = true
-			case out <- batch:
-				pending = map[string]bool{}
+			case out <- struct{}{}:
+				pending = false
 				ready = false
 				deadlineReached = false
 				if ceiling != nil {
