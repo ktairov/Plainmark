@@ -1,5 +1,4 @@
 // Package icons embeds the Lucide vectors shared with the original UI.
-// Regenerate with node scripts/legacy_icons.mjs; see LICENSE for attribution.
 package icons
 
 import (

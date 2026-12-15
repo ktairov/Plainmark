@@ -9,4 +9,4 @@ Build with `make build` from `src/`. MyGo compiles the composition using Xcode's
 `actool` and includes both `Assets.car` and a generated `AppIcon.icns` fallback in
 the signed application. macOS packaging requires Xcode 26 or later.
 
-`icon.png` remains the icon for other platforms. `icon.icns` is the legacy source.
+`icon.png` remains the icon for other platforms.
