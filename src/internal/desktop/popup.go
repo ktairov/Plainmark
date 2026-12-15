@@ -1,8 +1,6 @@
 package desktop
 
 import (
-	"unicode/utf8"
-
 	"github.com/egoist/mygo/ui"
 	"plainmark/internal/icons"
 )
@@ -83,7 +81,17 @@ func (a *App) drawPopup(c *ui.Context) {
 func (a *App) popupPanel(c *ui.Context, p *popupState, w, h float32) {
 	items, x, y := p.items, p.x, p.y
 	s := a.visual(c)
-	width, height := float32(170), float32(12)
+	const (
+		panelPadding = 5
+		panelBorder  = 1
+		rowPadding   = 9
+		rowGap       = 9
+		rowHeight    = 32
+		iconSize     = 15
+		checkSize    = 14
+		labelSize    = 14
+	)
+	width, height := float32(170), float32(2*(panelPadding+panelBorder))
 	focus := -1
 	if p.focusFirst {
 		for index, item := range items {
@@ -100,15 +108,23 @@ func (a *App) popupPanel(c *ui.Context, p *popupState, w, h float32) {
 			height += 11
 			continue
 		}
-		height += 32
-		width = max(width, float32(utf8.RuneCountInString(item.label))*7.6+64)
+		height += rowHeight
+		labelWidth, _ := c.MeasureText(0, ui.Span{Text: item.label, Font: c.Theme().Font, Size: labelSize})
+		rowWidth := labelWidth + 2*(panelPadding+panelBorder+rowPadding)
+		if item.icon != "" {
+			rowWidth += iconSize + rowGap
+		}
+		if item.checked {
+			rowWidth += checkSize + rowGap
+		}
+		width = max(width, rowWidth)
 	}
 	width = min(width, min(float32(400), w-16))
 	height = min(height, h-16)
 	x = max(float32(8), min(x, w-width-8))
 	y = max(float32(8), min(y, h-height-8))
 	c.Key("popup:" + p.id)
-	ui.Column(c).Absolute().Left(x).Top(y).Width(width).Height(height).Padding(5).Radius(8).Background(s.control).Border(1, s.border).Shadow(0, 8, 28, 0, ui.RGBA(0, 0, 0, .2)).Role(ui.RoleMenu).Children(func() {
+	ui.Column(c).Absolute().Left(x).Top(y).Width(width).Height(height).Padding(panelPadding).Radius(8).Background(s.control).Border(panelBorder, s.border).Shadow(0, 8, 28, 0, ui.RGBA(0, 0, 0, .2)).Role(ui.RoleMenu).Children(func() {
 		ui.Scroll(c).Fill().Children(func() {
 			ui.Column(c).FillWidth().FocusGroup(ui.Vertical).Children(func() {
 				for index, item := range items {
@@ -116,7 +132,7 @@ func (a *App) popupPanel(c *ui.Context, p *popupState, w, h float32) {
 						ui.Box(c).Height(1).FillWidth().Margin(5, 0).Background(s.softBorder)
 						continue
 					}
-					button := ui.ButtonBase(c).Role(ui.RoleMenuItem).Label(item.label).Height(32).FillWidth().Padding(7, 9).Gap(9).Justify(ui.Start).Radius(5).TextColor(s.text).FontSize(14).Disabled(item.disabled)
+					button := ui.ButtonBase(c).Role(ui.RoleMenuItem).Label(item.label).Height(rowHeight).FillWidth().Padding(7, rowPadding).Gap(rowGap).Justify(ui.Start).Radius(5).TextColor(s.text).FontSize(labelSize).Disabled(item.disabled)
 					if item.key != "" {
 						button = button.Key(item.key)
 					}
@@ -136,11 +152,11 @@ func (a *App) popupPanel(c *ui.Context, p *popupState, w, h float32) {
 					}
 					button.Children(func() {
 						if item.icon != "" {
-							ui.Icon(c, icons.Get(item.icon)).Size(15, 15)
+							ui.Icon(c, icons.Get(item.icon)).Size(iconSize, iconSize)
 						}
-						ui.Text(c, item.label).SingleLine().MinWidth(0).Grow(1).Ellipsis("…")
+						ui.Text(c, item.label).FontSize(labelSize).SingleLine().MinWidth(0).Grow(1).Ellipsis("…")
 						if item.checked {
-							ui.Icon(c, icons.Get("check")).Size(14, 14).TextColor(s.accent)
+							ui.Icon(c, icons.Get("check")).Size(checkSize, checkSize).TextColor(s.accent)
 						}
 					})
 					if button.Clicked() && !item.disabled {
