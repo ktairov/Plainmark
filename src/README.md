@@ -107,6 +107,6 @@ python3 scripts/crypto_compat.py
 
 ## Dependencies and project history
 
-MyGo is pinned to v0.7.4, and the application's math renderer, `go-tex/math`, to v0.50.0. The Luo-Studio math dependency is used only by the comparison tool and is not imported by the application.
+MyGo is pinned to v0.7.4. The application's math renderer uses `go-tex/math` v0.68.0 with a [local patch for tall delimiters](third_party/go-tex-math/README.md). The Luo-Studio math dependency is used only by the comparison tool and is not imported by the application.
 
 The original Tauri/Rust/React sources are preserved in Git history at `cb2275f`. The current implementation has its own palettes, translations, icons, and fixtures. The Linux package uses GTK 3 without WebKitGTK (`linux.webview: false`).
