@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"plainmark/internal/session"
+	"plainmark/internal/settings"
 	"plainmark/internal/workspace"
 )
 
@@ -77,13 +78,25 @@ func (a *App) applyWorkspace(loaded loadedWorkspace) {
 	}
 	recent := []string{w.Root()}
 	for _, p := range a.nav.recent {
-		if p != w.Root() && len(recent) < 5 {
+		if p != w.Root() {
 			recent = append(recent, p)
 		}
 	}
 	a.nav.recent = recent
 	a.restoreRoot(loaded)
 	a.openedStatus(w.Root())
+}
+
+func (a *App) visibleRecentFolders() ([]string, bool) {
+	prefs := a.storedPreferences()
+	switch prefs.RecentFoldersMode {
+	case settings.RecentFoldersHidden:
+		return nil, false
+	case settings.RecentFoldersAll:
+		return a.nav.recent, true
+	default:
+		return a.nav.recent[:min(prefs.RecentFoldersLimit, len(a.nav.recent))], true
+	}
 }
 
 // Synchronous initialization before the event loop, and in headless tests.

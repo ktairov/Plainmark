@@ -149,8 +149,10 @@ func (s *State) Normalize() {
 		s.Root = ""
 	}
 	var recent []string
+	seenRecent := make(map[string]bool, len(s.Recent))
 	for _, p := range s.Recent {
-		if filepath.IsAbs(p) && !slices.Contains(recent, p) && len(recent) < 5 {
+		if filepath.IsAbs(p) && !seenRecent[p] {
+			seenRecent[p] = true
 			recent = append(recent, p)
 		}
 	}

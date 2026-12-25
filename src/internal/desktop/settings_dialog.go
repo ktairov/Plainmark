@@ -42,7 +42,7 @@ func (a *App) preferencesModal(c *ui.Context) {
 			})
 			ui.Row(c).Grow(1).MinHeight(0).FillWidth().Children(func() {
 				ui.Column(c).Width(190).Shrink(0).FillHeight().Padding(14).Gap(5).Background(s.page).BorderWidth(0, 1, 0, 0).BorderColor(s.softBorder).Children(func() {
-					for _, item := range []struct{ id, icon string }{{"appearance", "type"}, {"theme", "palette"}, {"language", "languages"}} {
+					for _, item := range []struct{ id, icon string }{{"appearance", "type"}, {"theme", "palette"}, {"language", "languages"}, {"recent", "folder-open"}} {
 						label := a.settingsText("section." + item.id)
 						button := ui.ButtonBase(c).Key("settings-section-"+item.id).Label(label).FillWidth().Height(38).Padding(0, 10).Gap(8).Justify(ui.Start).Radius(7).Selected(a.dialogs.settingsSection == item.id)
 						if a.dialogs.settingsSection == item.id {
@@ -69,6 +69,8 @@ func (a *App) preferencesModal(c *ui.Context) {
 							a.themeSettings(c, true)
 						case "language":
 							a.languageSettings(c)
+						case "recent":
+							a.recentFolderSettings(c)
 						default:
 							a.appearanceSettings(c)
 						}
@@ -96,26 +98,37 @@ func (a *App) preferencesModal(c *ui.Context) {
 	}
 }
 
-func (a *App) appearanceSettings(c *ui.Context) {
+func (a *App) settingsSegments(c *ui.Context, label, value string, options []selectOption, onChange func(string)) {
 	s := a.visual(c)
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Justify(ui.SpaceBetween).Padding(16, 0).BorderWidth(0, 0, 1, 0).BorderColor(s.softBorder).Children(func() {
-		ui.Text(c, a.t("Color mode")).FontSize(14).Bold()
-		ui.Row(c).Padding(2).Gap(0).Radius(7).Border(1, s.border).Background(s.page).Role(ui.RoleRadioGroup).Label(a.t("Color mode")).Children(func() {
-			for _, option := range []struct{ id, label string }{{"system", a.settingsText("colorMode.system")}, {"light", a.settingsText("colorMode.light")}, {"dark", a.settingsText("colorMode.dark")}} {
-				b := ui.ButtonBase(c).Key("settings-color-"+option.id).Role(ui.RoleRadio).Label(option.label).Height(30).Padding(6, 10).Radius(5).FontSize(14).Selected(a.preferences.ColorMode == option.id)
+		ui.Text(c, label).FontSize(14).Bold()
+		ui.Row(c).Padding(2).Gap(0).Radius(7).Border(1, s.border).Background(s.page).Role(ui.RoleRadioGroup).Label(label).Children(func() {
+			for _, option := range options {
+				b := ui.ButtonBase(c).Key(option.key).Role(ui.RoleRadio).Label(option.label).Height(30).Padding(6, 10).Radius(5).FontSize(14).Selected(value == option.id)
 				b.Background(ui.Transparent).TextColor(s.muted)
-				if a.preferences.ColorMode == option.id {
+				if value == option.id {
 					b.Background(s.control).TextColor(s.accent).Shadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, .13))
 				} else if b.Hovered() {
 					b.Background(s.hover)
 				}
 				b.Children(func() { ui.Text(c, option.label).SingleLine() })
 				if b.Clicked() {
-					a.preferences.ColorMode = option.id
-					a.dialogs.settingsPreviewMode = ""
+					onChange(option.id)
 				}
 			}
 		})
+	})
+}
+
+func (a *App) appearanceSettings(c *ui.Context) {
+	s := a.visual(c)
+	a.settingsSegments(c, a.t("Color mode"), a.preferences.ColorMode, []selectOption{
+		{id: "system", label: a.settingsText("colorMode.system"), key: "settings-color-system"},
+		{id: "light", label: a.settingsText("colorMode.light"), key: "settings-color-light"},
+		{id: "dark", label: a.settingsText("colorMode.dark"), key: "settings-color-dark"},
+	}, func(value string) {
+		a.preferences.ColorMode = value
+		a.dialogs.settingsPreviewMode = ""
 	})
 	a.fontSettings(c, false)
 	a.fontSettings(c, true)
@@ -220,4 +233,52 @@ func (a *App) languageSettings(c *ui.Context) {
 		a.selectControl(c, "settings-language-select", "Language", a.preferences.Language, options, func(value string) { a.preferences.Language = value }).Width(200)
 	})
 	ui.Text(c, a.settingsText("language.systemHint")).FontSize(13).TextColor(s.muted)
+}
+
+func (a *App) recentFolderSettings(c *ui.Context) {
+	s := a.visual(c)
+	a.settingsSegments(c, a.settingsText("recent.mode"), a.preferences.RecentFoldersMode, []selectOption{
+		{id: settings.RecentFoldersLimited, label: a.settingsText("recent.limited"), key: "settings-recent-limited"},
+		{id: settings.RecentFoldersAll, label: a.settingsText("recent.all"), key: "settings-recent-all"},
+		{id: settings.RecentFoldersHidden, label: a.settingsText("recent.hidden"), key: "settings-recent-hidden"},
+	}, func(value string) { a.preferences.RecentFoldersMode = value })
+	switch a.preferences.RecentFoldersMode {
+	case settings.RecentFoldersHidden:
+		ui.Text(c, a.settingsText("recent.hint")).FontSize(13).TextColor(s.muted)
+	case settings.RecentFoldersLimited:
+		ui.Row(c).FillWidth().AlignItems(ui.Center).Justify(ui.SpaceBetween).Padding(8, 0).Children(func() {
+			label := a.settingsText("recent.limit")
+			ui.Text(c, label).FontSize(14).Bold()
+			a.recentLimitInput(c, label)
+		})
+	}
+}
+
+func (a *App) recentLimitInput(c *ui.Context, label string) {
+	limit := &a.preferences.RecentFoldersLimit
+	row := ui.Row(c).Gap(4).AlignItems(ui.Center)
+	text := ui.Local(row, "limit", func() string { return strconv.Itoa(*limit) })
+	row.Children(func() {
+		c.Key("settings-recent-limit")
+		field := ui.TextInput(c, text).Label(label).Size(38, 28).Padding(5, 6).TextAlign(ui.Center).Range(1, settings.MaxRecentFoldersLimit, float64(*limit))
+		if field.Changed() {
+			if n, err := strconv.Atoi(*text); err == nil && n >= 1 && n <= settings.MaxRecentFoldersLimit && strconv.Itoa(n) == *text {
+				*limit = n
+			}
+		}
+		decrease := ui.Button(c, "−").Label(a.settingsText("recent.decrease")).Size(28, 28).Padding(0).Disabled(*limit <= 1)
+		increase := ui.Button(c, "+").Label(a.settingsText("recent.increase")).Size(28, 28).Padding(0).Disabled(*limit >= settings.MaxRecentFoldersLimit)
+		down := decrease.Clicked() || field.Shortcut(0, ui.KeyDown)
+		up := increase.Clicked() || field.Shortcut(0, ui.KeyUp)
+		if down {
+			*limit = max(1, *limit-1)
+		}
+		if up {
+			*limit = min(settings.MaxRecentFoldersLimit, *limit+1)
+		}
+		// Allow clearing the field while typing a replacement.
+		if *text != "" || !field.Focused() || down || up {
+			*text = strconv.Itoa(*limit)
+		}
+	})
 }

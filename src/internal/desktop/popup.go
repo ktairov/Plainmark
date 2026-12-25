@@ -26,6 +26,10 @@ func (a *App) closePopup() {
 	}
 }
 func (a *App) bindPopup(c *ui.Context, anchor ui.Element, id string, items []popupItem, context bool) bool {
+	return a.bindPopupFunc(anchor, id, func() []popupItem { return items }, context)
+}
+
+func (a *App) bindPopupFunc(anchor ui.Element, id string, items func() []popupItem, context bool) bool {
 	if a.dialogs.popupReturnID == id {
 		anchor.Focus()
 		a.dialogs.popupReturnID = ""
@@ -49,10 +53,10 @@ func (a *App) bindPopup(c *ui.Context, anchor ui.Element, id string, items []pop
 				x, y = r.X+px, r.Y+py
 			}
 		}
-		a.dialogs.popup = &popupState{id: id, x: x, y: y, items: items, seen: true, focusFirst: true, inDialog: a.dialogs.modalOpen()}
+		a.dialogs.popup = &popupState{id: id, x: x, y: y, focusFirst: true, inDialog: a.dialogs.modalOpen()}
 	}
 	if a.dialogs.popup != nil && a.dialogs.popup.id == id {
-		a.dialogs.popup.items = items
+		a.dialogs.popup.items = items()
 		a.dialogs.popup.seen = true
 	}
 	return opened

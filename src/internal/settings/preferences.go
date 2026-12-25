@@ -7,28 +7,39 @@ import (
 )
 
 const (
-	MinTreeFontSize    = 13
-	MaxTreeFontSize    = 21
-	MinContentFontSize = 13
-	MaxContentFontSize = 26
-	MinPreviewWidth    = 560
-	MaxPreviewWidth    = 1400
+	MinTreeFontSize           = 13
+	MaxTreeFontSize           = 21
+	MinContentFontSize        = 13
+	MaxContentFontSize        = 26
+	MinPreviewWidth           = 560
+	MaxPreviewWidth           = 1400
+	DefaultRecentFoldersLimit = 5
+	MaxRecentFoldersLimit     = 99
+	RecentFoldersLimited      = "limited"
+	RecentFoldersHidden       = "hidden"
+	RecentFoldersAll          = "all"
 )
 
 type Preferences struct {
-	Language        string `json:"language"`
-	ColorMode       string `json:"colorMode"`
-	DayTheme        string `json:"dayTheme"`
-	NightTheme      string `json:"nightTheme"`
-	UIFont          string `json:"uiFont"`
-	ReadingFont     string `json:"readingFont"`
-	TreeFontSize    int    `json:"treeFontSize"`
-	ContentFontSize int    `json:"contentFontSize"`
-	PreviewWidth    int    `json:"previewWidth"`
+	Language           string `json:"language"`
+	ColorMode          string `json:"colorMode"`
+	DayTheme           string `json:"dayTheme"`
+	NightTheme         string `json:"nightTheme"`
+	UIFont             string `json:"uiFont"`
+	ReadingFont        string `json:"readingFont"`
+	TreeFontSize       int    `json:"treeFontSize"`
+	ContentFontSize    int    `json:"contentFontSize"`
+	PreviewWidth       int    `json:"previewWidth"`
+	RecentFoldersMode  string `json:"recentFoldersMode"`
+	RecentFoldersLimit int    `json:"recentFoldersLimit"`
 }
 
 func Defaults() Preferences {
-	return Preferences{"system", "system", "ayu", "mariana", "system", "system", 13, 16, 860}
+	return Preferences{
+		Language: "system", ColorMode: "system", DayTheme: "ayu", NightTheme: "mariana",
+		UIFont: "system", ReadingFont: "system", TreeFontSize: 13, ContentFontSize: 16, PreviewWidth: 860,
+		RecentFoldersMode: RecentFoldersLimited, RecentFoldersLimit: DefaultRecentFoldersLimit,
+	}
 }
 func (p *Preferences) Normalize() {
 	d := Defaults()
@@ -52,6 +63,15 @@ func (p *Preferences) Normalize() {
 	p.TreeFontSize = min(max(p.TreeFontSize, MinTreeFontSize), MaxTreeFontSize)
 	p.ContentFontSize = min(max(p.ContentFontSize, MinContentFontSize), MaxContentFontSize)
 	p.PreviewWidth = min(max(p.PreviewWidth, MinPreviewWidth), MaxPreviewWidth)
+	switch p.RecentFoldersMode {
+	case RecentFoldersLimited, RecentFoldersHidden, RecentFoldersAll:
+	default:
+		p.RecentFoldersMode = RecentFoldersLimited
+	}
+	if p.RecentFoldersLimit < 1 {
+		p.RecentFoldersLimit = DefaultRecentFoldersLimit
+	}
+	p.RecentFoldersLimit = min(p.RecentFoldersLimit, MaxRecentFoldersLimit)
 }
 func (p Preferences) Dark(system bool) bool {
 	if p.ColorMode == "dark" {

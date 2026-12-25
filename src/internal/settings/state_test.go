@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 )
@@ -135,5 +136,37 @@ func TestWriterRetriesLatestSnapshotInsteadOfFailedOlderOne(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(parent, "state.json"))
 	if err != nil || string(data) != "newer" {
 		t.Fatalf("stale or mutable snapshot written: %q %v", data, err)
+	}
+}
+
+func TestRecentFolderHistorySurvivesDisplayLimits(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "state.json")
+	var recent []string
+	for _, name := range []string{"a", "b", "c", "d", "e", "f", "g"} {
+		recent = append(recent, filepath.Join(dir, name))
+	}
+	for _, prefs := range []string{`{}`, `{"recentFoldersMode":"hidden","recentFoldersLimit":2}`} {
+		data, err := json.Marshal(map[string]any{"version": StateVersion, "recent": recent, "preferences": json.RawMessage(prefs)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+		s, err := Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(s.Recent, recent) {
+			t.Fatalf("lost recent folders: %v", s.Recent)
+		}
+		if prefs == "{}" {
+			if s.Preferences.RecentFoldersMode != RecentFoldersLimited || s.Preferences.RecentFoldersLimit != 5 {
+				t.Fatal("old preferences should show five folders")
+			}
+		} else if s.Preferences.RecentFoldersMode != RecentFoldersHidden || s.Preferences.RecentFoldersLimit != 2 {
+			t.Fatal("hidden mode or previous limit lost")
+		}
 	}
 }

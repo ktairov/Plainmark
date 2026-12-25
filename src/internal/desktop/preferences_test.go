@@ -379,3 +379,32 @@ func TestDocumentTextSizeShortcutsAndMenuPersist(t *testing.T) {
 		t.Fatal("maximum font size was not enforced")
 	}
 }
+
+func TestRecentFolderLimitInput(t *testing.T) {
+	a, _ := workspaceApp(t)
+	tt := ui.NewTester(func(c *ui.Context) { a.recentLimitInput(c, "Limit") }, 200, 80)
+	tt.Frame()
+	if err := tt.Click("Limit"); err != nil {
+		t.Fatal(err)
+	}
+	check := func(want int) {
+		t.Helper()
+		tt.Frame()
+		if got := a.preferences.RecentFoldersLimit; got != want {
+			t.Fatalf("recent folders limit = %d, want %d", got, want)
+		}
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("99")
+	check(99)
+	tt.Type("9")
+	check(99)
+	tt.Key(0, ui.KeyDown)
+	check(98)
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("1")
+	tt.Key(0, ui.KeyDown)
+	check(1)
+	tt.Key(0, ui.KeyUp)
+	check(2)
+}

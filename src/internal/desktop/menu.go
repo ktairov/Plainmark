@@ -3,7 +3,6 @@ package desktop
 import (
 	"path/filepath"
 	"runtime"
-	"strings"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -36,15 +35,20 @@ type menuSignature struct {
 	mode            session.Mode
 	sidebarVisible  bool
 	contentFontSize int
-	recent          string
-	selection       bool
-	dark            bool
-	language        string
-	colorMode       string
-	pinned          bool
+	// The history is replaced as a whole on workspace changes. Compare its
+	// identity and visible length without joining all paths every frame.
+	recentFirst *string
+	recentCount int
+	showRecent  bool
+	selection   bool
+	dark        bool
+	language    string
+	colorMode   string
+	pinned      bool
 }
 
 func (a *App) menuSigFor() menuSignature {
+	recent, show := a.visibleRecentFolders()
 	sig := menuSignature{
 		wrap:            a.wrap,
 		blocked:         a.menuBlocked(),
@@ -53,10 +57,14 @@ func (a *App) menuSigFor() menuSignature {
 		mode:            session.Preview,
 		sidebarVisible:  a.nav.visible,
 		contentFontSize: a.preferences.ContentFontSize,
-		recent:          strings.Join(a.nav.recent, "\x00"),
+		recentCount:     len(recent),
+		showRecent:      show,
 		dark:            a.appearance.dark,
 		language:        a.language(),
 		colorMode:       a.preferences.ColorMode,
+	}
+	if len(recent) > 0 {
+		sig.recentFirst = &recent[0]
 	}
 	if d := a.current(); d != nil {
 		sig.active = d.Tab.Note.Path
@@ -116,23 +124,26 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 	newForm := func(op formOperation) func() {
 		return func() { a.dialogs.form = &pathForm{operation: op, path: a.nav.folder} }
 	}
-	recent := []*mygo.MenuItem{}
-	for _, path := range a.nav.recent {
-		target := path
-		entry := item("recent-folder:"+path, "recentFolders", "", blocked, func() { a.switchTo(target) })
-		entry.Label = folderMenuPath(path)
-		recent = append(recent, entry)
-	}
-	if len(recent) == 0 {
-		recent = append(recent, &mygo.MenuItem{Label: a.menuText("noRecentFolders"), Disabled: true})
-	}
 	file := []*mygo.MenuItem{
 		item("new-note", "newNote", "CmdOrCtrl+N", blocked || a.store == nil, newForm(formNote)),
 		item("new-folder", "newFolder", "CmdOrCtrl+Shift+N", blocked || a.store == nil, newForm(formFolder)),
 		mygo.Separator(),
 		item("open-file", "openFile", "CmdOrCtrl+O", blocked, a.chooseFile),
 		item("open-folder", "openFolder", "CmdOrCtrl+Shift+O", blocked, a.chooseFolder),
-		{ID: "plainmark.recent-folders", Label: a.menuText("recentFolders"), Submenu: recent, Disabled: blocked},
+	}
+	if folders, show := a.visibleRecentFolders(); show {
+		recent := make([]*mygo.MenuItem, 0, len(folders))
+		for _, path := range folders {
+			entry := item("recent-folder:"+path, "recentFolders", "", blocked, func() { a.switchTo(path) })
+			entry.Label = folderMenuPath(path)
+			recent = append(recent, entry)
+		}
+		if len(recent) == 0 {
+			recent = append(recent, &mygo.MenuItem{Label: a.menuText("noRecentFolders"), Disabled: true})
+		}
+		file = append(file, &mygo.MenuItem{ID: "plainmark.recent-folders", Label: a.menuText("recentFolders"), Submenu: recent, Disabled: blocked})
+	}
+	file = append(file,
 		mygo.Separator(),
 		item("save", "save", "CmdOrCtrl+S", blocked || !dirty, a.save),
 		mygo.Separator(),
@@ -141,7 +152,7 @@ func (a *App) menuTemplateForPlatform(goos string) []*mygo.MenuItem {
 				a.closeTabs([]string{d.Tab.Note.Path})
 			}
 		}),
-	}
+	)
 	edit := []*mygo.MenuItem{
 		{Role: mygo.RoleUndo}, {Role: mygo.RoleRedo}, mygo.Separator(),
 		{Role: mygo.RoleCut}, {Role: mygo.RoleCopy}, {Role: mygo.RolePaste}, {Role: mygo.RoleSelectAll}, mygo.Separator(),

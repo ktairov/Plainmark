@@ -25,6 +25,21 @@ func folderMenuPath(path string) string {
 	return "~" + string(filepath.Separator) + rel
 }
 
+func (a *App) folderMenuItems() []popupItem {
+	var folders []popupItem
+	if recent, show := a.visibleRecentFolders(); show {
+		if len(recent) == 0 {
+			folders = append(folders, popupItem{label: a.menuText("noRecentFolders"), disabled: true})
+		}
+		for _, path := range recent {
+			folders = append(folders, popupItem{label: folderMenuPath(path), icon: "folder-open", disabled: a.busy, action: func() { a.switchTo(path) }})
+		}
+		folders = append(folders, popupItem{separator: true})
+	}
+	folders = append(folders, popupItem{label: a.t("Open folder"), icon: "folder-open", disabled: a.busy, action: a.chooseFolder})
+	return folders
+}
+
 func (a *App) toolbar(c *ui.Context) {
 	t := c.Theme()
 	bar := c.TitleBar()
@@ -52,16 +67,8 @@ func (a *App) toolbar(c *ui.Context) {
 			ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0)
 			ui.Icon(c, icons.Get("chevron-down")).Size(13, 13).TextColor(t.TextMuted)
 		})
-		var folders []popupItem
-		if len(a.nav.recent) == 0 {
-			folders = append(folders, popupItem{label: a.menuText("noRecentFolders"), disabled: true})
-		}
-		for _, path := range a.nav.recent {
-			folders = append(folders, popupItem{label: folderMenuPath(path), icon: "folder-open", disabled: a.busy, action: func() { a.switchTo(path) }})
-		}
-		folders = append(folders, popupItem{separator: true}, popupItem{label: a.t("Open folder"), icon: "folder-open", disabled: a.busy, action: a.chooseFolder})
 		folder.Role(ui.RoleMenuButton)
-		a.bindPopup(c, folder, "workspace-menu", folders, false)
+		a.bindPopupFunc(folder, "workspace-menu", a.folderMenuItems, false)
 		create := a.windowButton(c, "plus", "Create", "create").Role(ui.RoleMenuButton).Disabled(a.busy || a.store == nil)
 		a.bindPopup(c, create, "create-menu", []popupItem{
 			{label: a.contextText("newNote"), icon: "file-plus-2", action: func() { a.dialogs.form = &pathForm{operation: formNote, path: a.nav.folder} }},

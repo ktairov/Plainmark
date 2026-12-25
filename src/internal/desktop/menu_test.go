@@ -252,3 +252,74 @@ func TestWrapLinesMenuUpdatesEditor(t *testing.T) {
 		t.Fatal("menu did not disable wrapping")
 	}
 }
+
+func TestRecentFolderSettingsMenus(t *testing.T) {
+	a, _ := workspaceApp(t)
+	for range 6 {
+		if err := a.load(t.TempDir()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	history := slices.Clone(a.nav.recent)
+	if len(history) != 7 {
+		t.Fatalf("opening folders truncated the history: %v", history)
+	}
+	check := func(count int) {
+		t.Helper()
+		native := menuByID(a.menuTemplate(), "recent-folders")
+		popup := a.folderMenuItems()
+		if popup[len(popup)-1].label != a.t("Open folder") {
+			t.Fatal("Open folder missing")
+		}
+		if count == 0 {
+			if native != nil || len(popup) != 1 {
+				t.Fatal("hidden folders still visible")
+			}
+			return
+		}
+		if native == nil || len(native.Submenu) != count || len(popup) != count+2 || !popup[count].separator {
+			t.Fatalf("expected %d recent folders in both menus", count)
+		}
+		for i, path := range history[:count] {
+			want := folderMenuPath(path)
+			if popup[i].label != want || native.Submenu[i].Label != want {
+				t.Fatalf("expected %q at position %d", want, i)
+			}
+		}
+	}
+	check(5)
+	tt := ui.NewTester(a.view, 880, 620)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	open := func() {
+		a.openSettings()
+		tt.Frame()
+		click("Recent folders")
+	}
+	open()
+	click("Increase")
+	check(5)
+	click("Apply")
+	check(6)
+	open()
+	click("Unlimited")
+	click("Apply")
+	check(7)
+	open()
+	click("Hide")
+	click("Cancel")
+	check(7)
+	open()
+	click("Hide")
+	click("Apply")
+	check(0)
+	open()
+	click("Limited")
+	click("Apply")
+	check(6)
+}
