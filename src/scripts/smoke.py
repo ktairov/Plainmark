@@ -127,7 +127,8 @@ def main():
                 rpc("act", key="crypto-submit", action="press")
                 nodes = wait_tree(lambda nodes: any(n.get("label") == "Lock" for n in nodes), "Rust fixture did not unlock in actual window")
                 lock = next(n for n in nodes if n.get("label") == "Lock")
-                assert "# Legacy secret\nold note" in [n.get("label") for n in nodes], "plaintext is not displayed"
+                assert any(n.get("role") == "heading" and n.get("label") == "Legacy secret" for n in nodes), "unlocked Markdown heading is missing"
+                assert any(n.get("label") == "old note" for n in nodes), "unlocked Markdown paragraph is missing"
                 rpc("act", id=lock["id"], action="press")
                 wait_tree(lambda nodes: not any(n.get("label") == "Lock" for n in nodes), "block did not lock")
                 assert "# Legacy secret" not in note.read_text(encoding="utf-8"), "preview wrote plaintext to file"

@@ -125,47 +125,23 @@ type mapped struct {
 	kind             string
 }
 
-// Prepare searches rendered text, including across inline formatting, while
-// omitting link destinations, syntax, metadata and locked ciphertext. Search
-// markup exists only in the preview string; it never touches the editor buffer.
-func Prepare(clean, query string, current int, unlocked map[string]string) Prepared {
-	result := Prepared{Markdown: clean}
-	if query == "" {
-		return result
-	}
+func walkSearchText(clean string, unlocked map[string]string, emit func(string, int, int, string)) {
 	d := parser.Parse(clean)
-	var visible strings.Builder
-	var mapping []mapped
-	node := 0
-	appendText := func(text string, start, end int, kind string) {
-		node++
-		raw := clean[start:end]
-		offset := strings.Index(raw, text)
-		exact := offset >= 0
-		for off, r := range text {
-			width := utf8.RuneLen(r)
-			from, to := start, end
-			if exact {
-				from = start + offset + off
-				to = from + width
-			}
-			visible.WriteRune(r)
-			for range width {
-				mapping = append(mapping, mapped{from, to, node, kind})
-			}
-		}
-	}
 	for i := 1; i < d.Len(); i++ {
 		b := d.Block(i)
 		if b.Kind == parser.CodeBlock {
-			text, kind := d.Lines(i), "code"
+			text := d.Lines(i)
 			if b.Language() == "encrypted" {
-				text = unlocked[strings.TrimSpace(text)]
-				kind = "encrypted"
+				if plain := unlocked[strings.TrimSpace(text)]; plain != "" {
+					walkSearchText(Clean(plain), nil, func(text string, _, _ int, _ string) {
+						emit(text, b.Start, b.End, "encrypted")
+					})
+				}
+			} else {
+				emit(text, b.Start, b.End, "code")
 			}
-			appendText(text, b.Start, b.End, kind)
 		} else if b.Kind == parser.MathBlock {
-			appendText(d.Lines(i), b.Start, b.End, "math")
+			emit(d.Lines(i), b.Start, b.End, "math")
 		} else {
 			autoEnd := -1
 			for j, n := range d.Inlines(i) {
@@ -178,19 +154,51 @@ func Prepare(clean, query string, current int, unlocked map[string]string) Prepa
 					if j < autoEnd {
 						kind = "link"
 					}
-					appendText(n.Text, n.Start, n.End, kind)
+					emit(n.Text, n.Start, n.End, kind)
 				case parser.Code:
-					appendText(n.Text, n.Start, n.End, "code")
+					emit(n.Text, n.Start, n.End, "code")
 				case parser.Math:
-					appendText(n.Text, n.Start, n.End, "math")
+					emit(n.Text, n.Start, n.End, "math")
 				case parser.SoftBreak, parser.LineBreak:
-					appendText(" ", n.Start, n.End, "space")
+					emit(" ", n.Start, n.End, "space")
 				}
 			}
 		}
-		visible.WriteByte('\n')
-		mapping = append(mapping, mapped{b.End, b.End, -1, "separator"})
+		emit("\n", b.End, b.End, "separator")
 	}
+}
+
+// Prepare searches rendered text, including across inline formatting, while
+// omitting link destinations, syntax, metadata and locked ciphertext. Search
+// markup exists only in the preview string; it never touches the editor buffer.
+func Prepare(clean, query string, current int, unlocked map[string]string) Prepared {
+	result := Prepared{Markdown: clean}
+	if query == "" {
+		return result
+	}
+	var visible strings.Builder
+	var mapping []mapped
+	node := 0
+	appendText := func(text string, start, end int, kind string) {
+		node++
+		offset := -1
+		if kind != "encrypted" {
+			offset = strings.Index(clean[start:end], text)
+		}
+		for off, r := range text {
+			width := utf8.RuneLen(r)
+			from, to := start, end
+			if offset >= 0 {
+				from = start + offset + off
+				to = from + width
+			}
+			visible.WriteRune(r)
+			for range width {
+				mapping = append(mapping, mapped{from, to, node, kind})
+			}
+		}
+	}
+	walkSearchText(clean, unlocked, appendText)
 	matcher, err := regexp.Compile("(?i)" + regexp.QuoteMeta(query))
 	if err != nil {
 		return result

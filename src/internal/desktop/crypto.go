@@ -5,7 +5,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/egoist/mygo/ui/markdown"
 	"plainmark/internal/cryptoblock"
+	"plainmark/internal/preview"
 	"plainmark/internal/session"
 )
 
@@ -118,7 +120,41 @@ func (a *App) encryptedBlock(c *ui.Context, d *Document, payload string) {
 		return
 	}
 	ui.Column(c).Border(1, c.Theme().Border).Padding(12).Gap(8).Children(func() {
-		ui.RichText(c, d.searchSpans(plain, c.Theme())...).Selectable()
+		host := ui.Column(c).Key("unlocked-markdown").FillWidth().MinWidth(0)
+		type unlockedPreview struct {
+			plain, clean, query, source string
+			options                     markdown.Options
+		}
+		block := ui.Local(host, "preview", func() unlockedPreview {
+			clean := preview.Clean(plain)
+			return unlockedPreview{plain: plain, clean: clean, source: clean}
+		})
+		query := ""
+		if d.FindOpen {
+			query = d.Query
+		}
+		if block.plain != plain || block.query != query {
+			if block.plain != plain {
+				block.plain, block.clean = plain, preview.Clean(plain)
+			}
+			block.query = query
+			block.source = preview.Prepare(block.clean, query, -1, nil).Markdown
+		}
+		// The nested view has its own parser and selection. Outer block hooks
+		// use indexes and source locations from the containing note.
+		opts := &block.options
+		opts.Theme, opts.Extensions = d.MD.Theme, d.MD.Extensions
+		opts.Math, opts.InlineMath = d.MD.Math, d.MD.InlineMath
+		opts.LoadImage, opts.OnLink = d.MD.LoadImage, d.MD.OnLink
+		opts.CodeBlock = func(c *ui.Context, b *markdown.CodeBlockView) {
+			compact := textDiagram(b.Language, b.Code())
+			if query != "" || compact {
+				a.previewCodeBlock(c, d, b, query != "", compact)
+			} else {
+				markdown.DefaultCodeBlock(c, b)
+			}
+		}
+		host.Children(func() { markdown.View(c, block.source, opts).FillWidth() })
 		if ui.Button(c, a.t("Lock")).Clicked() {
 			delete(d.Unlocked, payload)
 			d.unlockRevision++

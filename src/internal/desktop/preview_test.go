@@ -210,10 +210,14 @@ func TestEncryptedBlockUnlockLockAndNavigation(t *testing.T) {
 			t.Fatal(plain)
 		}
 	}
+	if _, ok := tt.Find("Legacy secret"); !ok {
+		t.Fatalf("unlocked Markdown did not render as a heading: %q", tt.Texts())
+	}
 	if err = tt.Click("Lock"); err != nil {
 		t.Fatal(err)
 	}
-	if len(d.Unlocked) != 0 || d.Code.Buffer.String() != original || d.Tab.Dirty() {
+	_, visible := tt.Find("Legacy secret")
+	if len(d.Unlocked) != 0 || visible || d.Code.Buffer.String() != original || d.Tab.Dirty() {
 		t.Fatal("lock changed source or kept plaintext")
 	}
 	if err = tt.Click("Unlock encrypted block"); err != nil {

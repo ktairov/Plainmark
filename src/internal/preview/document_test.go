@@ -41,8 +41,13 @@ func TestSearchVisibleTextAcrossFormattingAndLockedBlocks(t *testing.T) {
 	if len(Prepare(src, "hidden.example", 0, nil).Matches) != 0 || len(Prepare(src, "secret", 0, nil).Matches) != 0 {
 		t.Fatal("searched hidden destination or ciphertext")
 	}
-	if len(Prepare(src, "opened", 0, map[string]string{"enc:v1:secret": "opened text"}).Matches) != 1 {
-		t.Fatal("did not index unlocked text")
+	unlocked := map[string]string{"enc:v1:secret": "**opened** [text](https://private.example)"}
+	opened := Prepare(src, "opened text", 0, unlocked)
+	if len(opened.Matches) != 1 || opened.Markdown != src {
+		t.Fatal("did not index formatted unlocked text without altering the outer document")
+	}
+	if len(Prepare(src, "private.example", 0, unlocked).Matches) != 0 {
+		t.Fatal("searched a hidden destination inside unlocked Markdown")
 	}
 }
 func TestSearchUnicodeAndActiveBlock(t *testing.T) {
